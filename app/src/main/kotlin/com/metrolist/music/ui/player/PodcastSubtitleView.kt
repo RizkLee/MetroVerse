@@ -406,11 +406,23 @@ internal fun SubtitleCueList(
                 previousScrollCueKey = null
                 return@LaunchedEffect
             }
+            val activeIndex = currentIndex
+            if (activeIndex !in keyedCues.indices) {
+                previousScrollCueKey = null
+                return@LaunchedEffect
+            }
+            if (keyedCues[activeIndex].key != currentCueKey) {
+                return@LaunchedEffect
+            }
+            val targetIndex = activeIndex + hintCount
+            if (targetIndex < 0) {
+                previousScrollCueKey = null
+                return@LaunchedEffect
+            }
             val animate = previousScrollCueKey != null && previousScrollCueKey != currentCueKey &&
                 previousScrollResyncToken == resyncToken
             previousScrollCueKey = currentCueKey
             previousScrollResyncToken = resyncToken
-            val targetIndex = currentIndex + hintCount
             if (animate) {
                 listState.animateScrollToItem(targetIndex)
             } else {

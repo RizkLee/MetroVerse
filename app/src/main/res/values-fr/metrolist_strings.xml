@@ -1009,7 +1009,7 @@
     <string name="podcast_asr_language_tl">Tagalog</string>
     <string name="podcast_asr_language_vi">Vietnamien</string>
     <string name="podcast_feed_unavailable">Apple Podcasts ne fournit pas d’adresse RSS pour cette émission.</string>
-    <string name="podcast_asr_tiny_description">Moins de mémoire et de calcul nécessaires ; la précision peut être moindre.</string>
+    <string name="podcast_asr_tiny_description">Peu gourmand en mémoire et en calcul ; suffit largement pour la plupart des podcasts.</string>
     <string name="podcast_asr_small_description">Priorité à la précision ; nécessite plus de mémoire et de calcul.</string>
     <string name="podcast_asr_model_next_task">Le choix sera appliqué à la prochaine reconnaissance. Les modèles et sous-titres existants sont conservés.</string>
     <string name="podcast_asr_use_model">Utiliser ce modèle</string>
@@ -1088,4 +1088,6 @@
     <string name="app_icon">Icône de l\'application</string>
     <string name="app_icon_default">Par défaut</string>
     <string name="app_icon_piano_black">Noir piano</string>
+    <string name="add_podcast_feed_description">Saisissez ou collez l\'URL d\'un flux RSS ou Atom public pour vous abonner.</string>
+    <string name="podcast_feed_url_invalid">Saisissez une URL de flux http:// ou https:// valide.</string>
 </resources>

@@ -143,6 +143,8 @@ class PodcastSubtitleManager @Inject constructor(
     val translationStatus: StateFlow<PodcastTranslationStatus> = _translationStatus.asStateFlow()
 
     @Volatile private var currentEpisodeId: String? = null
+    private val _activeEpisodeId = MutableStateFlow<String?>(null)
+    val activeEpisodeId: StateFlow<String?> = _activeEpisodeId.asStateFlow()
     @Volatile private var episodeGeneration = 0L
     private var transcriptLoadJob: Job? = null
     private var transcriptionJob: Job? = null
@@ -336,6 +338,7 @@ class PodcastSubtitleManager @Inject constructor(
         val previousTranscription = transcriptionJob
         reset(PodcastSubtitleState.Loading)
         currentEpisodeId = metadata.id
+        _activeEpisodeId.value = metadata.id
         episodeTranslationPreference.onEpisodeChanged(metadata.id)
         _asrLanguage.value = AsrLanguageSelection(channelName = metadata.album?.title.orEmpty(), channelId = metadata.album?.id)
         _asrModelReady.value = false
@@ -477,6 +480,7 @@ class PodcastSubtitleManager @Inject constructor(
         val recognizerFingerprint = model.checkpointIdentity
         seekRequests.clear()
         currentEpisodeId = episodeId
+        _activeEpisodeId.value = episodeId
         currentMediaSourceFingerprint = sourceFingerprint
         TextCacheSignals.protect(CACHE_PROTECTION_OWNER, episodeId)
         if (restart) {
@@ -767,6 +771,7 @@ class PodcastSubtitleManager @Inject constructor(
         transcriptionJob?.cancel()
         clearTranslations()
         currentEpisodeId = null
+        _activeEpisodeId.value = null
         _asrLanguage.value = AsrLanguageSelection()
         _asrModelReady.value = false
         currentCheckpoint = null

@@ -14,6 +14,7 @@ import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,5 +68,98 @@ class ApplePodcastRssTest {
         assertTrue(english.contains("RSS"))
         assertTrue(chinese.contains("RSS"))
         assertNotEquals(english, chinese)
+    }
+
+    @Test
+    fun channelArtworkPrefersItunesImageAndFallsBackWhenRssImageIsMissing() = runBlocking {
+        val channel = RssParser().parse(
+            """
+            <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+                <channel>
+                    <title>Apple News In Conversation</title>
+                    <itunes:image href="https://news-assets.apple.com/podcast/image/show.jpg" />
+                    <item>
+                        <title>Episode with cover</title>
+                        <guid>ep-with-cover</guid>
+                        <enclosure url="https://news-assets.apple.com/ep1.mp3" type="audio/mpeg" length="1000" />
+                        <itunes:image href="https://news-assets.apple.com/ep1.png" />
+                    </item>
+                    <item>
+                        <title>Episode without cover</title>
+                        <guid>ep-without-cover</guid>
+                        <enclosure url="https://news-assets.apple.com/ep2.mp3" type="audio/mpeg" length="1000" />
+                    </item>
+                </channel>
+            </rss>
+            """.trimIndent(),
+        )
+
+        val channelArtwork = resolvePodcastChannelArtworkUrl(
+            itunesImage = channel.itunesChannelData?.image,
+            rssImage = channel.image?.url,
+            fallbackArtwork = "https://mzstatic.example.com/fallback.jpg",
+            existingArtwork = null,
+        )
+        assertEquals("https://news-assets.apple.com/podcast/image/show.jpg", channelArtwork)
+
+        assertEquals(
+            "https://news-assets.apple.com/ep1.png",
+            resolvePodcastEpisodeArtworkUrl(
+                itunesImage = channel.items[0].itunesItemData?.image,
+                itemImage = channel.items[0].image,
+                mediaUrl = channel.items[0].audio.orEmpty(),
+                channelArtwork = channelArtwork,
+            ),
+        )
+        assertEquals(
+            channelArtwork,
+            resolvePodcastEpisodeArtworkUrl(
+                itunesImage = channel.items[1].itunesItemData?.image,
+                itemImage = channel.items[1].image,
+                mediaUrl = channel.items[1].audio.orEmpty(),
+                channelArtwork = channelArtwork,
+            ),
+        )
+    }
+
+    @Test
+    fun mediaContentAudioUrlInItemImageIsRejectedAndFallsBackToShowCover() = runBlocking {
+        val channel = RssParser().parse(
+            """
+            <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:media="http://search.yahoo.com/mrss/">
+                <channel>
+                    <title>Learning English For Work</title>
+                    <image><url>http://ichef.bbci.co.uk/images/ic/3000x3000/show.jpg</url></image>
+                    <itunes:image href="http://ichef.bbci.co.uk/images/ic/3000x3000/show.jpg" />
+                    <item>
+                        <title>Office English</title>
+                        <guid>bbc-ep-1</guid>
+                        <enclosure url="http://open.live.bbc.co.uk/audio/ep1.mp3" type="audio/mpeg" length="3760000" />
+                        <media:content url="http://open.live.bbc.co.uk/audio/ep1.mp3" fileSize="3760000" type="audio/mpeg" medium="audio" expression="full" duration="470" />
+                    </item>
+                </channel>
+            </rss>
+            """.trimIndent(),
+        )
+
+        val channelArtwork = resolvePodcastChannelArtworkUrl(
+            itunesImage = channel.itunesChannelData?.image,
+            rssImage = channel.image?.url,
+            fallbackArtwork = null,
+            existingArtwork = null,
+        )
+        assertEquals("http://ichef.bbci.co.uk/images/ic/3000x3000/show.jpg", channelArtwork)
+        assertNull(sanitizePodcastArtworkUrl("http://open.live.bbc.co.uk/audio/ep1.mp3"))
+
+        val episode = channel.items.single()
+        assertEquals(
+            channelArtwork,
+            resolvePodcastEpisodeArtworkUrl(
+                itunesImage = episode.itunesItemData?.image,
+                itemImage = episode.image,
+                mediaUrl = episode.audio.orEmpty(),
+                channelArtwork = channelArtwork,
+            ),
+        )
     }
 }

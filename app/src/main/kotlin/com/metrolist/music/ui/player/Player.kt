@@ -386,13 +386,28 @@ fun BottomSheetPlayer(
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     val aiSystemPrompt by rememberPreference(com.metrolist.music.constants.PodcastAiSystemPromptKey, "")
 
-    val subtitleState =
+    val activeSubtitleEpisodeId =
+        podcastSubtitleManager?.activeEpisodeId?.collectAsStateWithLifecycle()?.value
+    val rawSubtitleState =
         podcastSubtitleManager?.state?.collectAsStateWithLifecycle()?.value ?: PodcastSubtitleState.Idle
-    val subtitleTranslations =
+    val rawSubtitleTranslations =
         podcastSubtitleManager?.translations?.collectAsStateWithLifecycle()?.value ?: emptyMap()
-    val subtitleTranslationStatus =
+    val rawSubtitleTranslationStatus =
         podcastSubtitleManager?.translationStatus?.collectAsStateWithLifecycle()?.value
             ?: PodcastTranslationStatus.Idle
+    val subtitleStateMatchesEpisode =
+        podcastSubtitleManager != null &&
+            subtitleEpisodeId != null &&
+            activeSubtitleEpisodeId == subtitleEpisodeId
+    val subtitleState = resolveSubtitleStateForEpisode(
+        hasManager = podcastSubtitleManager != null,
+        requestedEpisodeId = subtitleEpisodeId,
+        activeEpisodeId = activeSubtitleEpisodeId,
+        managerState = rawSubtitleState,
+    )
+    val subtitleTranslations = if (subtitleStateMatchesEpisode) rawSubtitleTranslations else emptyMap()
+    val subtitleTranslationStatus =
+        if (subtitleStateMatchesEpisode) rawSubtitleTranslationStatus else PodcastTranslationStatus.Idle
     val subtitleModelDownloadProgress =
         podcastSubtitleManager?.modelDownloadProgress?.collectAsStateWithLifecycle()?.value
 
@@ -2080,6 +2095,17 @@ private enum class PlayerContentMode {
     THUMBNAIL,
     LYRICS,
     SUBTITLES,
+}
+
+internal fun resolveSubtitleStateForEpisode(
+    hasManager: Boolean,
+    requestedEpisodeId: String?,
+    activeEpisodeId: String?,
+    managerState: PodcastSubtitleState,
+): PodcastSubtitleState = when {
+    !hasManager || requestedEpisodeId == null -> PodcastSubtitleState.Idle
+    activeEpisodeId == requestedEpisodeId -> managerState
+    else -> PodcastSubtitleState.Loading
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

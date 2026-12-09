@@ -1002,7 +1002,7 @@
     <string name="podcast_asr_language_tl">Tagalog</string>
     <string name="podcast_asr_language_vi">Vietnamita</string>
     <string name="podcast_feed_unavailable">Apple Podcasts non fornisce un indirizzo RSS per questo programma.</string>
-    <string name="podcast_asr_tiny_description">Richiede meno memoria e calcolo; la precisione potrebbe essere inferiore.</string>
+    <string name="podcast_asr_tiny_description">Basso utilizzo di memoria e calcolo; gestisce con precisione la maggior parte dei podcast.</string>
     <string name="podcast_asr_small_description">Priorità alla precisione; richiede più memoria e calcolo.</string>
     <string name="podcast_asr_model_next_task">La scelta si applica al prossimo riconoscimento. I modelli e i sottotitoli esistenti vengono conservati.</string>
     <string name="podcast_asr_use_model">Usa questo modello</string>
@@ -1081,4 +1081,6 @@
     <string name="app_icon">Icona dell\'app</string>
     <string name="app_icon_default">Predefinita</string>
     <string name="app_icon_piano_black">Nero pianoforte</string>
+    <string name="add_podcast_feed_description">Inserisci o incolla l\'URL di un feed podcast RSS o Atom pubblico per iscriverti.</string>
+    <string name="podcast_feed_url_invalid">Inserisci un URL di feed http:// o https:// valido.</string>
 </resources>

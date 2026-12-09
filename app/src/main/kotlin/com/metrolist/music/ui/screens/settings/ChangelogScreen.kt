@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -39,9 +40,10 @@ private const val RELEASES_URL = "https://github.com/Rizklee/MetroVerse/releases
 @Composable
 fun ChangelogScreen(
     onDismiss: () -> Unit,
+    showGithubButton: Boolean = true,
 ) {
     val uriHandler = LocalUriHandler.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -49,7 +51,9 @@ fun ChangelogScreen(
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -81,18 +85,29 @@ fun ChangelogScreen(
                 )
             }
             item {
-                Button(
-                    onClick = { uriHandler.openUri(RELEASES_URL) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.github),
-                        contentDescription = null,
-                    )
-                    Text(
-                        text = stringResource(R.string.view_on_github),
-                        modifier = Modifier.padding(start = 10.dp),
-                    )
+                if (showGithubButton) {
+                    Button(
+                        onClick = { uriHandler.openUri(RELEASES_URL) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.github),
+                            contentDescription = null,
+                        )
+                        Text(
+                            text = stringResource(R.string.view_on_github),
+                            modifier = Modifier.padding(start = 10.dp),
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.close),
+                        )
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
             }

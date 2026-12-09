@@ -78,6 +78,7 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.db.entities.Album
+import com.metrolist.music.db.entities.Song
 import com.metrolist.music.playback.queues.LocalAlbumRadio
 import com.metrolist.music.ui.component.ClickableArtistText
 import com.metrolist.music.ui.component.IconButton
@@ -91,6 +92,7 @@ import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.menu.YouTubeAlbumMenu
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.ui.utils.resize
+import com.metrolist.music.utils.ContentFilterSnapshot
 import com.metrolist.music.utils.rememberContentFilter
 import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.rememberPreference
@@ -121,9 +123,13 @@ fun AlbumScreen(
     val otherVersions by viewModel.otherVersions.collectAsStateWithLifecycle()
     val contentFilter = rememberContentFilter()
 
-    val filteredSongs =
+    val indexedFilteredSongs =
         remember(albumWithSongs, contentFilter) {
-            contentFilter.filterSongs(albumWithSongs?.songs ?: emptyList())
+            filterAlbumSongs(albumWithSongs?.songs ?: emptyList(), contentFilter)
+        }
+    val filteredSongs =
+        remember(indexedFilteredSongs) {
+            indexedFilteredSongs.map { it.song }
         }
 
     var inSelectMode by rememberSaveable { mutableStateOf(false) }
@@ -383,11 +389,11 @@ fun AlbumScreen(
                 }
             }
 
-            if (filteredSongs.isNotEmpty()) {
+            if (indexedFilteredSongs.isNotEmpty()) {
                 itemsIndexed(
-                    items = filteredSongs,
-                    key = { index, song -> "${song.id}_$index" },
-                ) { index, song ->
+                    items = indexedFilteredSongs,
+                    key = { index, item -> "${item.song.id}_$index" },
+                ) { index, (originalIndex, song) ->
                     val onCheckedChange: (Boolean) -> Unit = {
                         if (it) {
                             selection.add(song.id)
@@ -440,7 +446,7 @@ fun AlbumScreen(
                                             } else {
                                                 playerConnection.service.getAutomix(playlistId)
                                                 playerConnection.playQueue(
-                                                    LocalAlbumRadio(albumWithSongs, startIndex = index),
+                                                    LocalAlbumRadio(albumWithSongs, startIndex = originalIndex),
                                                 )
                                             }
                                         }
@@ -581,3 +587,16 @@ fun AlbumScreen(
         },
     )
 }
+
+internal data class IndexedAlbumSong(
+    val originalIndex: Int,
+    val song: Song,
+)
+
+internal fun filterAlbumSongs(
+    songs: List<Song>,
+    contentFilter: ContentFilterSnapshot,
+): List<IndexedAlbumSong> =
+    songs.mapIndexedNotNull { originalIndex, song ->
+        if (contentFilter.shouldHide(song)) null else IndexedAlbumSong(originalIndex, song)
+    }

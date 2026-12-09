@@ -250,6 +250,7 @@ fun RssPodcastScreen(
                             song = song,
                             isActive = currentMetadata?.id == song.id,
                             isPlaying = isPlaying,
+                            fallbackThumbnailUrl = currentPodcast.thumbnailUrl,
                             onClick = {
                                 if (currentMetadata?.id == song.id) {
                                     playerConnection.togglePlayPause()

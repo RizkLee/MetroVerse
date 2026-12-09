@@ -61,6 +61,43 @@ internal fun parsePodcastDate(value: String?): LocalDateTime? {
     return instant?.let { LocalDateTime.ofInstant(it, ZoneOffset.UTC) }
 }
 
+private val NON_IMAGE_MEDIA_EXTENSIONS = setOf(
+    "mp3", "m4a", "aac", "ogg", "opus", "wav", "flac",
+    "mp4", "m4v", "mov", "webm", "m3u8", "mpd",
+)
+
+internal fun sanitizePodcastArtworkUrl(value: String?): String? {
+    val trimmed = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val uri = runCatching { URI(trimmed) }.getOrNull() ?: return null
+    if (!uri.scheme.equals("http", true) && !uri.scheme.equals("https", true)) return null
+    if (uri.host.isNullOrBlank()) return null
+    val path = uri.path.orEmpty()
+    val fileName = path.substringAfterLast('/')
+    val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+    if (extension in NON_IMAGE_MEDIA_EXTENSIONS) return null
+    return trimmed
+}
+
+internal fun resolvePodcastChannelArtworkUrl(
+    itunesImage: String?,
+    rssImage: String?,
+    fallbackArtwork: String?,
+    existingArtwork: String?,
+): String? = listOf(itunesImage, rssImage, fallbackArtwork, existingArtwork)
+    .firstNotNullOfOrNull(::sanitizePodcastArtworkUrl)
+
+internal fun resolvePodcastEpisodeArtworkUrl(
+    itunesImage: String?,
+    itemImage: String?,
+    mediaUrl: String,
+    channelArtwork: String?,
+): String? {
+    sanitizePodcastArtworkUrl(itunesImage)?.let { return it }
+    val cleanItemImage = itemImage?.trim()?.takeUnless { it.equals(mediaUrl.trim(), ignoreCase = true) }
+    sanitizePodcastArtworkUrl(cleanItemImage)?.let { return it }
+    return sanitizePodcastArtworkUrl(channelArtwork)
+}
+
 private fun String.sha256(): String =
     MessageDigest.getInstance("SHA-256")
         .digest(toByteArray(Charsets.UTF_8))

@@ -969,7 +969,7 @@
     <string name="podcast_asr_language_tl">タガログ語</string>
     <string name="podcast_asr_language_vi">ベトナム語</string>
     <string name="podcast_feed_unavailable">Apple Podcasts からこの番組の RSS アドレスを取得できません。</string>
-    <string name="podcast_asr_tiny_description">メモリと処理の負荷を抑えますが、認識精度が下がる場合があります。</string>
+    <string name="podcast_asr_tiny_description">メモリと処理負荷を抑えつつ、ほとんどのポッドキャストを正確に認識できます。</string>
     <string name="podcast_asr_small_description">認識精度を優先し、より多くのメモリと処理能力が必要です。</string>
     <string name="podcast_asr_model_next_task">選択は次回の認識から適用されます。既存のモデルと字幕は保持されます。</string>
     <string name="podcast_asr_use_model">このモデルを使用</string>
@@ -1048,4 +1048,6 @@
     <string name="app_icon">アプリアイコン</string>
     <string name="app_icon_default">デフォルト</string>
     <string name="app_icon_piano_black">ピアノブラック</string>
+    <string name="add_podcast_feed_description">公開されている RSS または Atom ポッドキャストのフィード URL を入力または貼り付けて購読します。</string>
+    <string name="podcast_feed_url_invalid">有効な http:// または https:// のフィード URL を入力してください。</string>
 </resources>

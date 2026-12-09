@@ -52,9 +52,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -532,6 +534,7 @@ fun SongListItem(
     song: Song,
     modifier: Modifier = Modifier,
     albumIndex: Int? = null,
+    fallbackThumbnailUrl: String? = null,
     showLikedIcon: Boolean = true,
     showInLibraryIcon: Boolean = false,
     showDownloadIcon: Boolean = true,
@@ -593,6 +596,7 @@ fun SongListItem(
                  ItemThumbnail(
                      thumbnailUrl = song.song.thumbnailUrl?.resize(200, 200),
                      albumIndex = albumIndex,
+                     fallbackThumbnailUrl = fallbackThumbnailUrl?.resize(200, 200),
                      isSelected = isSelected,
                      isActive = isActive,
                      isPlaying = isPlaying,
@@ -1476,32 +1480,78 @@ fun ItemThumbnail(
     shape: Shape,
     modifier: Modifier = Modifier,
     albumIndex: Int? = null,
+    fallbackThumbnailUrl: String? = null,
     isSelected: Boolean = false,
     thumbnailRatio: Float = 1f
 ) {
     val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
-    
+    val primaryUrl = thumbnailUrl?.takeIf { it.isNotBlank() }
+    val fallbackUrl = fallbackThumbnailUrl?.takeIf { it.isNotBlank() && it != primaryUrl }
+    var primaryLoaded by remember(primaryUrl, fallbackUrl) { mutableStateOf(false) }
+    var useFallback by remember(primaryUrl, fallbackUrl) { mutableStateOf(false) }
+    var fallbackFailed by remember(primaryUrl, fallbackUrl) { mutableStateOf(false) }
+    val showFallbackPlaceholder =
+        fallbackThumbnailUrl != null &&
+            (primaryUrl == null || useFallback) &&
+            (fallbackUrl == null || fallbackFailed)
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
             .aspectRatio(thumbnailRatio)
             .clip(shape)
+            .then(
+                if (albumIndex == null && fallbackThumbnailUrl != null) {
+                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                } else {
+                    Modifier
+                }
+            )
     ) {
         if (albumIndex == null) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(thumbnailUrl?.resize(544, 544))
-                    .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-                    .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
-                    .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-                    .build(),
-                contentDescription = null,
-                contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-            )
+            if (showFallbackPlaceholder) {
+                Icon(
+                    painter = painterResource(R.drawable.podcast),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            } else {
+                if (fallbackUrl != null && !primaryLoaded && !fallbackFailed) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(fallbackUrl.resize(544, 544))
+                            .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
+                            .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
+                            .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
+                        onError = { fallbackFailed = true },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(shape)
+                    )
+                }
+                if (primaryUrl != null && !useFallback) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(primaryUrl.resize(544, 544))
+                            .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
+                            .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
+                            .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
+                        onSuccess = { primaryLoaded = true },
+                        onError = { useFallback = true },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(shape)
+                    )
+                }
+            }
         }
 
         if (albumIndex != null) {

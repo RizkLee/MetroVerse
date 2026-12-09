@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -24,7 +25,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -36,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
@@ -45,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,8 +59,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -72,6 +82,7 @@ import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.podcast.PodcastCategory
 import com.metrolist.music.podcast.PodcastDiscoverItem
 import com.metrolist.music.podcast.defaultPodcastRegionCode
+import com.metrolist.music.podcast.normalizeFeedUrl
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.NavigationTitle
 import com.metrolist.music.ui.component.SongListItem
@@ -112,6 +123,9 @@ fun PodcastScreen(
     var feedUrl by rememberSaveable { mutableStateOf("") }
     var podcastRegion by rememberPreference(PodcastRegionKey, defaultPodcastRegionCode())
     var searchSource by rememberEnumPreference(SearchSourceKey, SearchSource.ONLINE)
+    val podcastArtworks = remember(subscriptions) {
+        subscriptions.associate { it.id to it.thumbnailUrl }
+    }
 
     LaunchedEffect(podcastRegion) {
         viewModel.setCountry(podcastRegion)
@@ -127,34 +141,14 @@ fun PodcastScreen(
     }
 
     if (showAddFeed) {
-        AlertDialog(
-            onDismissRequest = { showAddFeed = false },
-            title = { Text(stringResource(R.string.add_podcast_feed)) },
-            text = {
-                OutlinedTextField(
-                    value = feedUrl,
-                    onValueChange = { feedUrl = it },
-                    label = { Text(stringResource(R.string.podcast_feed_url)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = feedUrl.isNotBlank(),
-                    onClick = {
-                        viewModel.addFeed(feedUrl)
-                        showAddFeed = false
-                        feedUrl = ""
-                    },
-                ) {
-                    Text(stringResource(R.string.add_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddFeed = false }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
+        AddRssFeedDialog(
+            feedUrl = feedUrl,
+            onFeedUrlChange = { feedUrl = it },
+            onDismiss = { showAddFeed = false },
+            onConfirm = { normalizedUrl ->
+                viewModel.addFeed(normalizedUrl)
+                showAddFeed = false
+                feedUrl = ""
             },
         )
     }
@@ -220,6 +214,7 @@ fun PodcastScreen(
                         song = song,
                         isActive = currentMetadata?.id == song.id,
                         isPlaying = isPlaying,
+                        fallbackThumbnailUrl = podcastArtworks[song.song.albumId],
                         onClick = {
                             playerConnection.playQueue(
                                 ListQueue(
@@ -282,6 +277,7 @@ fun PodcastScreen(
                         song = song,
                         isActive = currentMetadata?.id == song.id,
                         isPlaying = isPlaying,
+                        fallbackThumbnailUrl = podcastArtworks[song.song.albumId],
                         onClick = {
                             if (currentMetadata?.id == song.id) {
                                 playerConnection.togglePlayPause()
@@ -506,6 +502,7 @@ internal fun PodcastEpisodeRow(
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
     showPodcastName: Boolean = true,
+    fallbackThumbnailUrl: String? = null,
 ) {
     val date = song.song.date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)).orEmpty()
     val subtitle = joinByBullet(
@@ -515,6 +512,7 @@ internal fun PodcastEpisodeRow(
     )
     SongListItem(
         song = song,
+        fallbackThumbnailUrl = fallbackThumbnailUrl,
         showLikedIcon = false,
         showInLibraryIcon = true,
         showDownloadIcon = true,
@@ -535,5 +533,127 @@ internal fun PodcastEpisodeRow(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
+    )
+}
+
+@Composable
+internal fun AddRssFeedDialog(
+    feedUrl: String,
+    onFeedUrlChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    val trimmed = feedUrl.trim()
+    val normalized = remember(trimmed) {
+        if (trimmed.isEmpty()) null else runCatching { normalizeFeedUrl(trimmed) }.getOrNull()
+    }
+    val isValid = normalized != null
+    val showError = trimmed.isNotEmpty() && !isValid && (
+        trimmed.contains(' ') || (
+            trimmed.length >= 4 &&
+                !"http://".startsWith(trimmed, ignoreCase = true) &&
+                !"https://".startsWith(trimmed, ignoreCase = true) &&
+                !trimmed.startsWith("http://", ignoreCase = true) &&
+                !trimmed.startsWith("https://", ignoreCase = true)
+            )
+        )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .widthIn(max = 360.dp)
+            .fillMaxWidth(),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        shape = RoundedCornerShape(28.dp),
+        tonalElevation = 6.dp,
+        icon = {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.podcast),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+        },
+        title = {
+            Text(
+                text = stringResource(R.string.add_podcast_feed),
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(R.string.add_podcast_feed_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = feedUrl,
+                    onValueChange = onFeedUrlChange,
+                    label = { Text(stringResource(R.string.podcast_feed_url)) },
+                    placeholder = {
+                        Text(
+                            text = "https://example.com/feed.xml",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.link),
+                            contentDescription = null,
+                        )
+                    },
+                    trailingIcon = {
+                        if (feedUrl.isNotEmpty()) {
+                            IconButton(onClick = { onFeedUrlChange("") }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.close),
+                                    contentDescription = stringResource(R.string.clear),
+                                )
+                            }
+                        }
+                    },
+                    isError = showError,
+                    supportingText = if (showError) {
+                        { Text(stringResource(R.string.podcast_feed_url_invalid)) }
+                    } else null,
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { normalized?.let(onConfirm) },
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = isValid,
+                onClick = { normalized?.let(onConfirm) },
+                shape = CircleShape,
+            ) {
+                Text(stringResource(R.string.add_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
     )
 }

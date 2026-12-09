@@ -612,6 +612,7 @@ class MainActivity : ComponentActivity() {
         val selectedThemeColor = Color(selectedThemeColorInt)
 
         val showChangelog = rememberSaveable { mutableStateOf(false) }
+        var isAutoUpdateChangelog by rememberSaveable { mutableStateOf(false) }
         var showUsageModeOnboarding by rememberSaveable {
             mutableStateOf(!initialUsageModeOnboardingCompleted)
         }
@@ -732,6 +733,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         if (initialUsageModeOnboardingCompleted && initialLastSeenVersion.isNotEmpty()) {
+                            isAutoUpdateChangelog = true
                             showChangelog.value = true
                         }
                     }
@@ -1127,7 +1129,13 @@ class MainActivity : ComponentActivity() {
                             onDismiss = {},
                         )
                     } else if (showChangelog.value) {
-                        ChangelogScreen(onDismiss = { showChangelog.value = false })
+                        ChangelogScreen(
+                            onDismiss = {
+                                showChangelog.value = false
+                                isAutoUpdateChangelog = false
+                            },
+                            showGithubButton = !isAutoUpdateChangelog,
+                        )
                     }
 
                     Scaffold(

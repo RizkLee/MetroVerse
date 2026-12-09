@@ -362,7 +362,7 @@ class App :
     }
 
     private object ResponseSizeLimitInterceptor : Interceptor {
-        private const val MAX_REMOTE_ARTWORK_BYTES = 12L * 1024 * 1024
+        private const val MAX_REMOTE_ARTWORK_BYTES = 24L * 1024 * 1024
 
         override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
             val request = chain.request()

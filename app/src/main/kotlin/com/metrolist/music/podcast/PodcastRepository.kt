@@ -30,7 +30,7 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-const val PODCAST_USER_AGENT = "MetroVerse/1.3.1 (Android; Podcast)"
+const val PODCAST_USER_AGENT = "MetroVerse/1.3.2 (Android; Podcast)"
 
 @Singleton
 class PodcastRepository @Inject constructor(
@@ -118,12 +118,13 @@ class PodcastRepository @Inject constructor(
         subscribe: Boolean = false,
     ): PodcastEntity {
         val feedUrl = item.feedUrl?.trim()?.takeIf(String::isNotEmpty) ?: resolveAppleFeedUrl(item.appleId)
-        return fetchFeed(feedUrl, subscribe)
+        return fetchFeed(feedUrl, subscribe, fallbackArtworkUrl = item.artworkUrl)
     }
 
     suspend fun fetchFeed(
         inputUrl: String,
         subscribe: Boolean? = null,
+        fallbackArtworkUrl: String? = null,
     ): PodcastEntity {
         val feedUrl = normalizeFeedUrl(inputUrl)
         val response = client.get(feedUrl) {
@@ -140,7 +141,12 @@ class PodcastRepository @Inject constructor(
         val podcastId = existing?.id ?: podcastIdForFeed(feedUrl)
         val title = rss.title?.trim().orEmpty().ifBlank { existing?.title ?: feedUrl }
         val author = rss.itunesChannelData?.author?.trim().orEmpty().ifBlank { existing?.author.orEmpty() }
-        val artwork = rss.image?.url?.trim().orEmpty().ifBlank { existing?.thumbnailUrl.orEmpty() }
+        val artwork = resolvePodcastChannelArtworkUrl(
+            itunesImage = rss.itunesChannelData?.image,
+            rssImage = rss.image?.url,
+            fallbackArtwork = fallbackArtworkUrl,
+            existingArtwork = existing?.thumbnailUrl,
+        ).orEmpty()
         val now = LocalDateTime.now()
         val podcast = PodcastEntity(
             id = podcastId,
@@ -174,9 +180,12 @@ class PodcastRepository @Inject constructor(
                         ),
                     ),
                     duration = parsePodcastDuration(item.itunesItemData?.duration),
-                    thumbnailUrl = (item.itunesItemData?.image ?: item.image)?.trim().orEmpty()
-                        .ifBlank { artwork }
-                        .ifBlank { null },
+                    thumbnailUrl = resolvePodcastEpisodeArtworkUrl(
+                        itunesImage = item.itunesItemData?.image,
+                        itemImage = item.image,
+                        mediaUrl = mediaUrl,
+                        channelArtwork = artwork,
+                    ),
                     album = MediaMetadata.Album(id = podcastId, title = title),
                     isEpisode = true,
                     mediaUrl = mediaUrl,

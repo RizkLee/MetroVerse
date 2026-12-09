@@ -1002,7 +1002,7 @@
     <string name="podcast_asr_language_tl">Tagalog</string>
     <string name="podcast_asr_language_vi">Vietnamesisch</string>
     <string name="podcast_feed_unavailable">Apple Podcasts stellt für diese Sendung keine RSS-Adresse bereit.</string>
-    <string name="podcast_asr_tiny_description">Benötigt weniger Arbeitsspeicher und Rechenleistung; die Genauigkeit kann geringer sein.</string>
+    <string name="podcast_asr_tiny_description">Geringer Speicher- und Rechenbedarf; meistert die meisten Podcasts zuverlässig.</string>
     <string name="podcast_asr_small_description">Genauigkeit hat Vorrang; benötigt mehr Arbeitsspeicher und Rechenleistung.</string>
     <string name="podcast_asr_model_next_task">Die Auswahl gilt für die nächste Erkennung. Vorhandene Modelle und Untertitel bleiben erhalten.</string>
     <string name="podcast_asr_use_model">Dieses Modell verwenden</string>
@@ -1081,4 +1081,6 @@
     <string name="app_icon">App-Symbol</string>
     <string name="app_icon_default">Standard</string>
     <string name="app_icon_piano_black">Pianoschwarz</string>
+    <string name="add_podcast_feed_description">Gib eine öffentliche RSS- oder Atom-Podcast-Feed-URL ein oder füge sie ein, um zu abonnieren.</string>
+    <string name="podcast_feed_url_invalid">Gib eine gültige http://- oder https://-Feed-URL ein.</string>
 </resources>

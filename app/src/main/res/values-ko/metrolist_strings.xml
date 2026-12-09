@@ -901,7 +901,7 @@
     <string name="podcast_asr_language_tl">타갈로그어</string>
     <string name="podcast_asr_language_vi">베트남어</string>
     <string name="podcast_feed_unavailable">Apple Podcasts에서 이 프로그램의 RSS 주소를 제공하지 않습니다.</string>
-    <string name="podcast_asr_tiny_description">메모리 및 연산 요구량이 낮지만 인식 정확도가 떨어질 수 있습니다.</string>
+    <string name="podcast_asr_tiny_description">메모리와 연산 부담이 적으며 대부분의 팟캐스트를 정확하게 인식합니다.</string>
     <string name="podcast_asr_small_description">정확도를 우선하며 더 많은 메모리와 연산이 필요합니다.</string>
     <string name="podcast_asr_model_next_task">선택한 모델은 다음 인식부터 사용됩니다. 기존 모델과 자막은 유지됩니다.</string>
     <string name="podcast_asr_use_model">이 모델 사용</string>
@@ -980,4 +980,6 @@
     <string name="app_icon">앱 아이콘</string>
     <string name="app_icon_default">기본값</string>
     <string name="app_icon_piano_black">피아노 블랙</string>
+    <string name="add_podcast_feed_description">구독할 공개 RSS 또는 Atom 팟캐스트 피드 URL을 입력하거나 붙여넣으세요.</string>
+    <string name="podcast_feed_url_invalid">유효한 http:// 또는 https:// 피드 URL을 입력하세요.</string>
 </resources>

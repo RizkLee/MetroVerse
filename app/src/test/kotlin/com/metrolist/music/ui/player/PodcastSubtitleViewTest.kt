@@ -23,8 +23,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
+import com.metrolist.music.podcast.transcript.EpisodeTranscript
+import com.metrolist.music.podcast.transcript.PodcastSubtitleState
 import com.metrolist.music.podcast.transcript.PodcastTranslationStatus
 import com.metrolist.music.podcast.transcript.SubtitleCue
+import com.metrolist.music.podcast.transcript.TranscriptSource
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,7 +50,9 @@ class PodcastSubtitleViewTest {
     private lateinit var listState: LazyListState
     private val cues = mutableStateOf((30..90).map(::cue))
     private val showTranslation = mutableStateOf(false)
+    private val resyncToken = mutableStateOf(0)
     private var positionMs = 50_000L
+    private var positionProviderOverride: (() -> Long)? = null
     private var currentIndex = -1
 
     @After
@@ -138,7 +143,86 @@ class PodcastSubtitleViewTest {
         }
     }
 
-    private fun showSubtitles() {
+    @Test
+    fun positionBeforeFirstCueDuringCompositionAndEffectCommitDoesNotCrash() {
+        var calls = 0
+        positionProviderOverride = {
+            calls++
+            if (calls == 1) 50_000L else 0L
+        }
+        showSubtitles(assertInitialViewport = false)
+        assertEquals(-1, currentIndex)
+
+        positionProviderOverride = null
+        compose.runOnUiThread { positionMs = 40_000L }
+        compose.mainClock.advanceTimeBy(300)
+        compose.waitForIdle()
+        assertEquals(keyFor(40), viewport().first)
+    }
+
+    @Test
+    fun togglingTranslationOrResyncBeforeFirstCueDoesNotCrash() {
+        positionMs = 0L
+        showSubtitles(assertInitialViewport = false)
+        assertEquals(-1, currentIndex)
+
+        compose.runOnUiThread {
+            showTranslation.value = true
+            resyncToken.value += 1
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        assertEquals(-1, currentIndex)
+    }
+
+    @Test
+    fun resolveSubtitleStateForEpisodeIsolatesMismatchedEpisodes() {
+        val ready = PodcastSubtitleState.Ready(
+            EpisodeTranscript(
+                episodeId = "ep-1",
+                source = TranscriptSource.ON_DEVICE,
+                cues = listOf(cue(30)),
+            ),
+        )
+        assertEquals(
+            PodcastSubtitleState.Idle,
+            resolveSubtitleStateForEpisode(
+                hasManager = false,
+                requestedEpisodeId = "ep-1",
+                activeEpisodeId = "ep-1",
+                managerState = ready,
+            ),
+        )
+        assertEquals(
+            PodcastSubtitleState.Idle,
+            resolveSubtitleStateForEpisode(
+                hasManager = true,
+                requestedEpisodeId = null,
+                activeEpisodeId = "ep-1",
+                managerState = ready,
+            ),
+        )
+        assertEquals(
+            PodcastSubtitleState.Loading,
+            resolveSubtitleStateForEpisode(
+                hasManager = true,
+                requestedEpisodeId = "ep-2",
+                activeEpisodeId = "ep-1",
+                managerState = ready,
+            ),
+        )
+        assertEquals(
+            ready,
+            resolveSubtitleStateForEpisode(
+                hasManager = true,
+                requestedEpisodeId = "ep-1",
+                activeEpisodeId = "ep-1",
+                managerState = ready,
+            ),
+        )
+    }
+
+    private fun showSubtitles(assertInitialViewport: Boolean = true) {
         compose.runOnUiThread {
             activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
             activity.get().setContent {
@@ -147,7 +231,7 @@ class PodcastSubtitleViewTest {
                     SubtitleCueList(
                         cues = cues.value,
                         translations = emptyMap(),
-                        positionProvider = { positionMs },
+                        positionProvider = { positionProviderOverride?.invoke() ?: positionMs },
                         offsetMs = 0,
                         showTranslation = showTranslation.value,
                         translationMissingCredentials = showTranslation.value,
@@ -157,7 +241,7 @@ class PodcastSubtitleViewTest {
                         onCurrentCueChanged = { currentIndex = it },
                         onShareCues = {},
                         onRetryTranslation = {},
-                        resyncToken = 0,
+                        resyncToken = resyncToken.value,
                         modifier = Modifier.width(360.dp).height(640.dp),
                         listState = listState,
                     )
@@ -166,7 +250,9 @@ class PodcastSubtitleViewTest {
         }
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        assertEquals(keyFor(50), viewport().first)
+        if (assertInitialViewport) {
+            assertEquals(keyFor(50), viewport().first)
+        }
     }
 
     private fun viewport(): Pair<Any, Int> = compose.runOnIdle {

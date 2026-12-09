@@ -1016,7 +1016,7 @@
     <string name="podcast_asr_language_tl">Тагальский</string>
     <string name="podcast_asr_language_vi">Вьетнамский</string>
     <string name="podcast_feed_unavailable">Apple Podcasts не предоставляет RSS-адрес этого подкаста.</string>
-    <string name="podcast_asr_tiny_description">Требует меньше памяти и вычислений; точность может быть ниже.</string>
+    <string name="podcast_asr_tiny_description">Меньше нагрузки на память и процессор; точно справляется с большинством подкастов.</string>
     <string name="podcast_asr_small_description">Приоритет точности; требует больше памяти и вычислений.</string>
     <string name="podcast_asr_model_next_task">Выбор применяется при следующем распознавании. Существующие модели и субтитры сохраняются.</string>
     <string name="podcast_asr_use_model">Использовать эту модель</string>
@@ -1095,4 +1095,6 @@
     <string name="app_icon">Значок приложения</string>
     <string name="app_icon_default">По умолчанию</string>
     <string name="app_icon_piano_black">Чёрные клавиши</string>
+    <string name="add_podcast_feed_description">Введите или вставьте URL публичной RSS- или Atom-ленты подкаста, чтобы подписаться.</string>
+    <string name="podcast_feed_url_invalid">Введите корректный URL ленты с http:// или https://.</string>
 </resources>

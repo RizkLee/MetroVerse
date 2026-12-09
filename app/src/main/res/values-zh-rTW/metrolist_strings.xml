@@ -941,7 +941,7 @@
     <string name="podcast_asr_language_tl">他加祿語</string>
     <string name="podcast_asr_language_vi">越南語</string>
     <string name="podcast_feed_unavailable">Apple Podcasts 未提供此節目的 RSS 位址，暫時無法開啟。</string>
-    <string name="podcast_asr_tiny_description">記憶體和運算需求較低，辨識準確率可能降低。</string>
+    <string name="podcast_asr_tiny_description">記憶體與運算佔用較低，足以準確應對絕大多數播客節目。</string>
     <string name="podcast_asr_small_description">準確度優先，記憶體和運算需求較高。</string>
     <string name="podcast_asr_model_next_task">所選模型將於下次辨識時使用，保留現有模型和字幕。</string>
     <string name="podcast_asr_use_model">使用此模型</string>
@@ -1020,4 +1020,6 @@
     <string name="app_icon">應用程式圖示</string>
     <string name="app_icon_default">預設</string>
     <string name="app_icon_piano_black">鋼琴黑鍵</string>
+    <string name="add_podcast_feed_description">輸入或貼上公開的 RSS 或 Atom 播客訂閱源網址即可訂閱。</string>
+    <string name="podcast_feed_url_invalid">請輸入有效的 http:// 或 https:// 訂閱源網址。</string>
 </resources>

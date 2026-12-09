@@ -25,6 +25,7 @@ import com.metrolist.music.podcast.transcript.AsrLanguage
 import com.metrolist.music.podcast.transcript.AsrModelVariant
 import com.metrolist.music.ui.screens.settings.PodcastAsrModelManagementSection
 import com.metrolist.music.ui.screens.settings.PodcastSubtitleSettings
+import com.metrolist.music.ui.screens.settings.flagEmoji
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -125,6 +126,18 @@ class AsrModelUiTest {
         listOf("English", "German", "Spanish", "Japanese", "Mandarin Chinese", "Arabic", "Tagalog", "Vietnamese").forEach { name ->
             compose.onAllNodesWithText(activity.get().getString(R.string.podcast_asr_language_model, name)).assertCountEquals(1)
         }
+        val flags = AsrLanguage.entries.map(AsrLanguage::flagEmoji)
+        assertEquals(AsrLanguage.entries.size, flags.toSet().size)
+        compose.onNodeWithText("🇺🇸").assertExists()
+    }
+
+    @Test
+    fun downloadDialogShowsUpdatedTinyDescription() {
+        show {
+            AsrModelDownloadDialog(45_233_659, AsrLanguage.ENGLISH, onDismiss = {}, onDownload = {}, initialVariant = tiny)
+        }
+        compose.onNodeWithText(activity.get().getString(R.string.podcast_asr_tiny_description)).assertExists()
+        assertTrue(activity.get().getString(R.string.podcast_asr_tiny_description).contains("most podcasts"))
     }
 
     private fun show(content: @Composable () -> Unit) {

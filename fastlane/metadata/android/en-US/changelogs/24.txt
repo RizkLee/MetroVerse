@@ -1,0 +1,3 @@
+- Fixed a crash when a podcast episode ends with subtitles or on-device speech recognition active.
+- Fixed album track selection playing an earlier song when content filtering hides tracks in the album.
+- Fixed missing podcast episode cover artwork and added fallback to the show cover when unavailable or failing to load.

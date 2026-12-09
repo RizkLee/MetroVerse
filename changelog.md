@@ -2,6 +2,14 @@
 
 All notable MetroVerse-specific changes are recorded here. Upstream Metrolist history remains available in Git history.
 
+## 1.3.2 - 2026-12-09
+
+### Fixed
+
+- Fix a crash when a podcast episode finishes playback and transitions while subtitles or on-device speech recognition are active.
+- Fix album track selection playing an earlier track when content filtering hides tracks in the album.
+- Fix missing podcast episode cover artwork and fall back to the podcast show cover when episode artwork is unavailable or fails to load.
+
 ## 1.3.1 - 2026-11-25
 
 Stable release superseding the `v1.3.0` pre-release so both `v1.2.2` and `v1.3.0` pre-release installs upgrade directly.
