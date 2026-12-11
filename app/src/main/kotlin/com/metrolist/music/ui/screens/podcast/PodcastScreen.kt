@@ -68,6 +68,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalNavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
@@ -75,27 +76,30 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.PodcastRegionKey
 import com.metrolist.music.constants.SearchSource
 import com.metrolist.music.constants.SearchSourceKey
+import com.metrolist.music.constants.SkipPlayedPodcastEpisodesKey
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.queues.ListQueue
+import com.metrolist.music.podcast.EpisodePlaybackState
 import com.metrolist.music.podcast.PodcastCategory
 import com.metrolist.music.podcast.PodcastDiscoverItem
+import com.metrolist.music.podcast.buildPodcastPlaybackQueue
 import com.metrolist.music.podcast.defaultPodcastRegionCode
+import com.metrolist.music.podcast.episodeResumePositionMs
+import com.metrolist.music.podcast.isEpisodePlayed
 import com.metrolist.music.podcast.normalizeFeedUrl
+import com.metrolist.music.podcast.resolveEpisodePlaybackState
+import com.metrolist.music.ui.component.Icon as ItemBadgeIcon
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.NavigationTitle
 import com.metrolist.music.ui.component.SongListItem
 import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.screens.MoodAndGenresButton
-import com.metrolist.music.utils.joinByBullet
-import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.PodcastHomeViewModel
 import com.metrolist.music.viewmodels.PodcastUiEvent
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -123,6 +127,7 @@ fun PodcastScreen(
     var feedUrl by rememberSaveable { mutableStateOf("") }
     var podcastRegion by rememberPreference(PodcastRegionKey, defaultPodcastRegionCode())
     var searchSource by rememberEnumPreference(SearchSourceKey, SearchSource.ONLINE)
+    val skipPlayedPodcastEpisodes by rememberPreference(SkipPlayedPodcastEpisodesKey, defaultValue = false)
     val podcastArtworks = remember(subscriptions) {
         subscriptions.associate { it.id to it.thumbnailUrl }
     }
@@ -216,14 +221,31 @@ fun PodcastScreen(
                         isPlaying = isPlaying,
                         fallbackThumbnailUrl = podcastArtworks[song.song.albumId],
                         onClick = {
-                            playerConnection.playQueue(
-                                ListQueue(
-                                    title = null,
-                                    items = continueListening.map(Song::toMediaItem),
-                                    startIndex = index,
-                                    position = song.song.playbackPosition ?: 0L,
-                                ),
-                            )
+                            if (currentMetadata?.id == song.id) {
+                                playerConnection.togglePlayPause()
+                            } else {
+                                val playedIds =
+                                    continueListening
+                                        .filter { isEpisodePlayed(it.song.playbackPosition, it.song.duration) }
+                                        .mapTo(mutableSetOf()) { it.id }
+                                val selection =
+                                    buildPodcastPlaybackQueue(
+                                        items = continueListening,
+                                        startIndex = index,
+                                        idSelector = Song::id,
+                                        playedIds = playedIds,
+                                        skipPlayed = skipPlayedPodcastEpisodes,
+                                        keepTappedStartItem = true,
+                                    )
+                                playerConnection.playQueue(
+                                    ListQueue(
+                                        title = null,
+                                        items = selection.items.map(Song::toMediaItem),
+                                        startIndex = selection.startIndex,
+                                        position = episodeResumePositionMs(song.song.playbackPosition, song.song.duration),
+                                    ),
+                                )
+                            }
                         },
                         onMenuClick = {
                             menuState.show {
@@ -282,11 +304,26 @@ fun PodcastScreen(
                             if (currentMetadata?.id == song.id) {
                                 playerConnection.togglePlayPause()
                             } else {
+                                val visibleLatest = latestEpisodes.take(5)
+                                val playedIds =
+                                    visibleLatest
+                                        .filter { isEpisodePlayed(it.song.playbackPosition, it.song.duration) }
+                                        .mapTo(mutableSetOf()) { it.id }
+                                val selection =
+                                    buildPodcastPlaybackQueue(
+                                        items = visibleLatest,
+                                        startIndex = index,
+                                        idSelector = Song::id,
+                                        playedIds = playedIds,
+                                        skipPlayed = skipPlayedPodcastEpisodes,
+                                        keepTappedStartItem = true,
+                                    )
                                 playerConnection.playQueue(
                                     ListQueue(
                                         title = null,
-                                        items = latestEpisodes.take(5).map(Song::toMediaItem),
-                                        startIndex = index,
+                                        items = selection.items.map(Song::toMediaItem),
+                                        startIndex = selection.startIndex,
+                                        position = episodeResumePositionMs(song.song.playbackPosition, song.song.duration),
                                     ),
                                 )
                             }
@@ -504,19 +541,48 @@ internal fun PodcastEpisodeRow(
     showPodcastName: Boolean = true,
     fallbackThumbnailUrl: String? = null,
 ) {
-    val date = song.song.date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)).orEmpty()
-    val subtitle = joinByBullet(
-        song.song.albumName.orEmpty().takeIf { showPodcastName },
-        date,
-        song.song.duration.takeIf { it > 0 }?.let { makeTimeString(it * 1000L) }.orEmpty(),
-    )
+    val compactDate = remember(song.song.date) { formatPodcastEpisodeDate(song.song.date?.toLocalDate()) }
+    val showName = song.song.albumName.orEmpty().takeIf { showPodcastName && it.isNotBlank() }
+    val playbackState = resolveEpisodePlaybackState(song.song.playbackPosition, song.song.duration)
+    val showRemainingInlineWithProgress =
+        showPodcastName && playbackState is EpisodePlaybackState.InProgress && playbackState.durationMs > 0L
     SongListItem(
         song = song,
         fallbackThumbnailUrl = fallbackThumbnailUrl,
         showLikedIcon = false,
-        showInLibraryIcon = true,
+        showInLibraryIcon = false,
         showDownloadIcon = true,
-        subtitleOverride = subtitle.ifBlank { null },
+        badges = {
+            if (song.song.explicit) {
+                ItemBadgeIcon.Explicit()
+            }
+            if (song.song.inLibrary != null) {
+                ItemBadgeIcon.Favorite()
+            }
+            val download by LocalDownloadUtil.current.getDownload(song.id).collectAsStateWithLifecycle(initialValue = null)
+            ItemBadgeIcon.Download(download?.state)
+        },
+        customSubtitleContent = {
+            PodcastEpisodeSubtitleRow(
+                state = playbackState,
+                durationSeconds = song.song.duration,
+                leadingMetadata = showName ?: compactDate.ifBlank { null },
+                secondaryMetadata = if (showName != null) compactDate.ifBlank { null } else null,
+                omitInProgressStatus = showRemainingInlineWithProgress,
+            )
+        },
+        extraSubtitleContent =
+            if (playbackState is EpisodePlaybackState.InProgress && playbackState.durationMs > 0L) {
+                {
+                    PodcastEpisodeProgressRow(
+                        state = playbackState,
+                        showRemainingTime = showRemainingInlineWithProgress,
+                    )
+                }
+            } else {
+                null
+            },
+        titleColor = podcastEpisodeTitleColor(playbackState, isActive),
         isActive = isActive,
         isPlaying = isPlaying,
         itemHeight = 80.dp,

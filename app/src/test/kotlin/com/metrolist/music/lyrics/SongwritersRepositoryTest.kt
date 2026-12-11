@@ -82,4 +82,34 @@ class SongwritersRepositoryTest {
             // Second read should hit persisted ProviderSongwritersCache immediately.
             assertEquals(listOf("TTML Writer 1", "TTML Writer 2"), repoFallback.getSongwriters("vidB"))
         }
+
+    @Test
+    fun `transient MPTC failure retries once and does not cache empty result on failure`() =
+        runBlocking {
+            val meta = MediaMetadata(id = "vidTransient", title = "Transient Song", artists = listOf(MediaMetadata.Artist(null, "Artist")), duration = 180)
+            var attempts = 0
+            val repo =
+                SongwritersRepository(
+                    context = app,
+                    localeTagProvider = { "en" },
+                    fetchYouTubeSongwriters = {
+                        attempts++
+                        if (attempts < 3) {
+                            Result.failure(java.io.IOException("Cold-start auth not ready"))
+                        } else {
+                            Result.success(listOf("Recovered Writer"))
+                        }
+                    },
+                    isBetterLyricsEnabled = { false },
+                    fetchBetterLyricsSongwriters = { emptyList() },
+                )
+
+            // First call retries once (2 attempts fail) and returns empty WITHOUT caching negative result
+            assertEquals(emptyList<String>(), repo.getSongwriters(meta))
+            assertEquals(2, attempts)
+
+            // Subsequent call retries cleanly and succeeds
+            assertEquals(listOf("Recovered Writer"), repo.getSongwriters(meta))
+            assertEquals(3, attempts)
+        }
 }

@@ -75,7 +75,6 @@ import com.metrolist.music.utils.Updater
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.utils.rememberSecurePreference
 import com.metrolist.music.viewmodels.AccountSettingsViewModel
-import com.metrolist.music.viewmodels.HomeViewModel
 
 @Composable
 fun AccountSettings(
@@ -99,10 +98,9 @@ fun AccountSettings(
     val (useLoginForBrowse, onUseLoginForBrowseChange) = rememberPreference(UseLoginForBrowse, true)
     val (ytmSync, onYtmSyncChange) = rememberPreference(YtmSyncKey, true)
 
-    val homeViewModel: HomeViewModel = hiltViewModel()
     val accountSettingsViewModel: AccountSettingsViewModel = hiltViewModel()
-    val accountName by homeViewModel.accountName.collectAsStateWithLifecycle()
-    val accountImageUrl by homeViewModel.accountImageUrl.collectAsStateWithLifecycle()
+    val accountName by accountSettingsViewModel.accountName.collectAsStateWithLifecycle()
+    val accountImageUrl by accountSettingsViewModel.accountImageUrl.collectAsStateWithLifecycle()
 
     var showToken by remember { mutableStateOf(false) }
     var showTokenEditor by remember { mutableStateOf(false) }

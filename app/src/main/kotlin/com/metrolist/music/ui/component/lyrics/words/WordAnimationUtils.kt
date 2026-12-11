@@ -7,6 +7,7 @@ package com.metrolist.music.ui.component.lyrics.words
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -856,7 +857,7 @@ internal fun rememberWiperPosition(
                     val isSynced = syncedGen == activeGen[0]
                     if (!isSynced) {
                         val x = lastActiveX[0]
-                        if (!animState.isFirstRun && reachedLineEnd && x in 1f..(lineEndX - 0.5f)) {
+                        if (!animState.isFirstRun && reachedLineEnd && computeAppleFinishSweepDurationMs(x, lineEndX) > 0) {
                             x
                         } else {
                             0f
@@ -877,11 +878,12 @@ internal fun rememberWiperPosition(
             return@LaunchedEffect
         }
         val x = lastActiveX[0]
-        if (reachedLineEnd && x in 1f..(lineEndX - 0.5f)) {
+        val finishDurationMs = computeAppleFinishSweepDurationMs(x, lineEndX)
+        if (reachedLineEnd && finishDurationMs > 0) {
             animState.globalX.snapTo(x)
             syncedGen = activeGen[0]
             withContext(FixedMotionDurationScale) {
-                animState.globalX.animateTo(lineEndX, tween(durationMillis = 250, easing = LinearEasing))
+                animState.globalX.animateTo(lineEndX, tween(durationMillis = finishDurationMs, easing = LinearEasing))
             }
         } else {
             animState.globalX.snapTo(0f)
@@ -902,7 +904,7 @@ internal fun LaunchLineColorAnimations(
 ) {
     val targetCS by remember(isActiveLine, effectiveEndTimeMs) {
         derivedStateOf(structuralEqualityPolicy()) {
-            if (!isActiveLine && !isFinishingProvider() && currentPositionProvider() > effectiveEndTimeMs) 1f else 0f
+            if (!isActiveLine && currentPositionProvider() >= effectiveEndTimeMs) 1f else 0f
         }
     }
     val targetSS by remember(isActiveLine, lineStartTime, effectiveEndTimeMs) {
@@ -918,7 +920,10 @@ internal fun LaunchLineColorAnimations(
             withContext(FixedMotionDurationScale) {
                 animState.colorState.animateTo(
                     targetCS,
-                    spring(stiffness = 400f, dampingRatio = Spring.DampingRatioNoBouncy),
+                    tween(
+                        durationMillis = if (targetCS >= 0.5f) APPLE_LYRICS_FADE_OUT_MS else 120,
+                        easing = FastOutSlowInEasing,
+                    ),
                 )
             }
         }
@@ -930,10 +935,20 @@ internal fun LaunchLineColorAnimations(
             animState.isFirstRun = false
         } else {
             withContext(FixedMotionDurationScale) {
-                animState.simpleState.animateTo(
-                    targetSS,
-                    spring(stiffness = 200f, dampingRatio = Spring.DampingRatioNoBouncy),
-                )
+                if (targetSS < 0.5f) {
+                    animState.simpleState.animateTo(
+                        targetSS,
+                        tween(
+                            durationMillis = APPLE_LYRICS_SIMPLE_FADE_OUT_MS,
+                            easing = FastOutSlowInEasing,
+                        ),
+                    )
+                } else {
+                    animState.simpleState.animateTo(
+                        targetSS,
+                        spring(stiffness = 300f, dampingRatio = Spring.DampingRatioNoBouncy),
+                    )
+                }
             }
         }
     }

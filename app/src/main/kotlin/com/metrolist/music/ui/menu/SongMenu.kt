@@ -93,6 +93,8 @@ import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.YouTubeQueue
+import com.metrolist.music.podcast.EPISODE_PLAYED_SENTINEL_MS
+import com.metrolist.music.podcast.isEpisodePlayed
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.ListDialog
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
@@ -717,6 +719,7 @@ fun SongMenu(
                         // For regular songs, use "Add to library"
                         if (song.song.isEpisode) {
                             val isEpisodeSaved = song.song.inLibrary != null
+                            val isPlayed = isEpisodePlayed(song.song.playbackPosition, song.song.duration)
                             add(
                                 Material3MenuItemData(
                                     title = {
@@ -763,6 +766,34 @@ fun SongMenu(
                                                 val setVideoId = if (isEpisodeSaved) database.getSetVideoId(song.id)?.setVideoId else null
                                                 syncUtils.saveEpisode(song.id, shouldBeSaved, setVideoId)
                                             }
+                                        }
+                                        onDismiss()
+                                    },
+                                ),
+                            )
+                            add(
+                                Material3MenuItemData(
+                                    title = {
+                                        Text(
+                                            text =
+                                                stringResource(
+                                                    if (isPlayed) R.string.mark_as_unplayed else R.string.mark_as_played,
+                                                ),
+                                        )
+                                    },
+                                    icon = {
+                                        Icon(
+                                            painter =
+                                                painterResource(
+                                                    if (isPlayed) R.drawable.replay else R.drawable.check,
+                                                ),
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = {
+                                        val targetPosition = if (isPlayed) null else EPISODE_PLAYED_SENTINEL_MS
+                                        coroutineScope.launch(Dispatchers.IO) {
+                                            database.updatePlaybackPosition(song.id, targetPosition)
                                         }
                                         onDismiss()
                                     },

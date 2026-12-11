@@ -1090,4 +1090,13 @@
     <string name="app_icon_piano_black">Noir piano</string>
     <string name="add_podcast_feed_description">Saisissez ou collez l\'URL d\'un flux RSS ou Atom public pour vous abonner.</string>
     <string name="podcast_feed_url_invalid">Saisissez une URL de flux http:// ou https:// valide.</string>
+    <string name="skip_played_podcast_episodes">Ignorer les épisodes lus</string>
+    <string name="skip_played_podcast_episodes_desc">Ignorer les épisodes déjà terminés lors de la lecture ou de la lecture aléatoire</string>
+    <string name="podcast_episode_played">Lu</string>
+    <string name="podcast_less_than_min_left">&lt; 1 min restante</string>
+    <string name="podcast_minutes_left">%1$d min restantes</string>
+    <string name="podcast_hours_left">%1$d h restante</string>
+    <string name="podcast_hours_minutes_left">%1$d h %2$d min restantes</string>
+    <string name="mark_as_played">Marquer comme lu</string>
+    <string name="mark_as_unplayed">Marquer comme non lu</string>
 </resources>

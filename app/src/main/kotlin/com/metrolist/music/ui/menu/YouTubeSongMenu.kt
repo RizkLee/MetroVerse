@@ -75,6 +75,8 @@ import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.YouTubeQueue
+import com.metrolist.music.podcast.EPISODE_PLAYED_SENTINEL_MS
+import com.metrolist.music.podcast.isEpisodePlayed
 import com.metrolist.music.ui.component.ListDialog
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.Material3MenuGroup
@@ -469,6 +471,46 @@ fun YouTubeSongMenu(
                                 )
                             )
                         }
+                        val effectiveDuration = librarySong?.song?.duration?.takeIf { it > 0 } ?: song.duration ?: -1
+                        val isPlayed = isEpisodePlayed(librarySong?.song?.playbackPosition, effectiveDuration)
+                        add(
+                            Material3MenuItemData(
+                                title = {
+                                    Text(
+                                        text =
+                                            stringResource(
+                                                if (isPlayed) R.string.mark_as_unplayed else R.string.mark_as_played,
+                                            ),
+                                    )
+                                },
+                                icon = {
+                                    Icon(
+                                        painter =
+                                            painterResource(
+                                                if (isPlayed) R.drawable.replay else R.drawable.check,
+                                            ),
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    val targetPosition = if (isPlayed) null else EPISODE_PLAYED_SENTINEL_MS
+                                    database.query {
+                                        val existing = librarySong?.song ?: getSongByIdBlocking(song.id)?.song
+                                        if (existing == null && targetPosition != null) {
+                                            insert(
+                                                song.toMediaMetadata().toSongEntity().copy(
+                                                    isEpisode = true,
+                                                    playbackPosition = targetPosition,
+                                                ),
+                                            )
+                                        } else if (existing != null) {
+                                            updatePlaybackPosition(song.id, targetPosition)
+                                        }
+                                    }
+                                    onDismiss()
+                                },
+                            ),
+                        )
                     }
                     if (song.historyRemoveToken != null) {
                         add(

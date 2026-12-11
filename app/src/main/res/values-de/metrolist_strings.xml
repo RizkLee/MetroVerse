@@ -1083,4 +1083,13 @@
     <string name="app_icon_piano_black">Pianoschwarz</string>
     <string name="add_podcast_feed_description">Gib eine öffentliche RSS- oder Atom-Podcast-Feed-URL ein oder füge sie ein, um zu abonnieren.</string>
     <string name="podcast_feed_url_invalid">Gib eine gültige http://- oder https://-Feed-URL ein.</string>
+    <string name="skip_played_podcast_episodes">Abgespielte Podcast-Folgen überspringen</string>
+    <string name="skip_played_podcast_episodes_desc">Bereits beendete Folgen bei der Wiedergabe oder Zufallswiedergabe überspringen</string>
+    <string name="podcast_episode_played">Gespielt</string>
+    <string name="podcast_less_than_min_left">&lt; 1 Min. übrig</string>
+    <string name="podcast_minutes_left">Noch %1$d Min.</string>
+    <string name="podcast_hours_left">Noch %1$d Std.</string>
+    <string name="podcast_hours_minutes_left">Noch %1$d Std. %2$d Min.</string>
+    <string name="mark_as_played">Als abgespielt markieren</string>
+    <string name="mark_as_unplayed">Als nicht abgespielt markieren</string>
 </resources>

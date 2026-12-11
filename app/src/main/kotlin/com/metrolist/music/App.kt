@@ -25,7 +25,9 @@ import com.metrolist.innertube.models.YouTubeLocale
 import com.metrolist.kugou.KuGou
 import com.metrolist.lastfm.LastFM
 import com.metrolist.music.BuildConfig
+import com.metrolist.music.cache.PodcastImageCachePolicy
 import com.metrolist.music.constants.*
+import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.di.ApplicationScope
 import com.metrolist.music.extensions.toEnum
 import com.metrolist.music.extensions.toInetSocketAddress
@@ -74,6 +76,12 @@ class App :
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
+    @Inject
+    lateinit var database: MusicDatabase
+
+    @Inject
+    lateinit var podcastImageCachePolicy: PodcastImageCachePolicy
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         // Secondary WebView processes must use an isolated data directory before any WebView or ContentProvider init.
@@ -110,9 +118,14 @@ class App :
 
         InnerTubeXPlayer.initialize(this)
 
-        // Pre-read Coil cache size on background to avoid runBlocking in newImageLoader
+        // Pre-read Coil cache size and seed low-priority podcast image policy on background
         applicationScope.launch(Dispatchers.IO) {
             cachedCoilCacheSize = dataStore.data.map { it[MaxImageCacheSizeKey] ?: 512 }.first()
+            runCatching { database.clearLegacyArtistPageCache() }
+            runCatching {
+                podcastImageCachePolicy.protectPrimaryUrls(database.podcastShowArtworkUrls())
+                podcastImageCachePolicy.registerEpisodeUrls(database.podcastEpisodeOnlyArtworkUrls())
+            }
         }
 
         // تهيئة إعدادات التطبيق عند الإقلاع
@@ -354,6 +367,8 @@ class App :
                     ResizableImageDiskCache(
                         directory = cacheDir.resolve("coil").absolutePath.toPath(),
                         maxSizeBytes = cacheSize * 1024 * 1024L,
+                        lowPriorityDirectory = cacheDir.resolve("coil_podcast_episodes").absolutePath.toPath(),
+                        isLowPriorityKey = podcastImageCachePolicy::isLowPriority,
                     ),
                 )
                 diskCachePolicy(CachePolicy.ENABLED)

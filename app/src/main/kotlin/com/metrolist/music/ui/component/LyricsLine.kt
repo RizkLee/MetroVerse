@@ -54,6 +54,7 @@ import com.metrolist.music.lyrics.LyricsEntry
 import com.metrolist.music.lyrics.WordTimestamp
 import com.metrolist.music.ui.component.lyrics.computeAppleDistanceScale
 import com.metrolist.music.ui.component.lyrics.formatWrittenByAnnotated
+import com.metrolist.music.ui.component.lyrics.words.APPLE_LYRICS_FADE_OUT_MS
 import com.metrolist.music.ui.component.lyrics.words.WordLevelLyrics
 import com.metrolist.music.ui.component.lyrics.words.isJoiningScript
 import com.metrolist.music.ui.component.lyrics.words.isRtlText
@@ -318,7 +319,12 @@ internal fun LyricsLine(
                         inactiveAlpha
                     }
 
-                val animatedAlpha by animateFloatAsState(targetAlpha, tween(250), label = "lyricsLineAlpha")
+                val alphaDurationMs = if (isApple && !isActiveLine) APPLE_LYRICS_FADE_OUT_MS else 250
+                val animatedAlpha by animateFloatAsState(
+                    targetValue = targetAlpha,
+                    animationSpec = tween(durationMillis = alphaDurationMs, easing = FastOutSlowInEasing),
+                    label = "lyricsLineAlpha",
+                )
                 val lineColor = expressiveAccent.copy(alpha = if (item.isBackground) focusedAlpha else animatedAlpha)
 
                 val romanizedTextState by item.romanizedTextFlow.collectAsStateWithLifecycle()

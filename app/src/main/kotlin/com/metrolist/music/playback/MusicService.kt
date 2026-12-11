@@ -158,8 +158,15 @@ import com.metrolist.music.constants.LoadLyricsInBackgroundKey
 import com.metrolist.music.constants.ShuffleModeKey
 import com.metrolist.music.constants.ShufflePlaylistFirstKey
 import com.metrolist.music.constants.SimilarContent
+import com.metrolist.music.constants.SkipPlayedPodcastEpisodesKey
 import com.metrolist.music.constants.SkipSilenceInstantKey
 import com.metrolist.music.constants.SkipSilenceKey
+import com.metrolist.music.podcast.EPISODE_MIN_PROGRESS_MS
+import com.metrolist.music.podcast.EPISODE_PLAYED_SENTINEL_MS
+import com.metrolist.music.podcast.episodeResumePositionMs
+import com.metrolist.music.podcast.findNextUnplayedTimelineIndex
+import com.metrolist.music.podcast.isEpisodeCompletedPosition
+import com.metrolist.music.podcast.isEpisodePlayed
 import com.metrolist.music.constants.StopMusicOnTaskClearKey
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.Event
@@ -563,6 +570,8 @@ class MusicService :
     private var cachedPersistentQueue = true
     @Volatile
     private var cachedAutoplay = true
+    @Volatile
+    private var cachedSkipPlayedPodcastEpisodes = false
     private var sleepTimerRequestsPauseAtEnd = false
     private val _queueStopAfterEach = MutableStateFlow(false)
     val queueStopAfterEach = _queueStopAfterEach.asStateFlow()
@@ -765,6 +774,7 @@ class MusicService :
             },
         )
         cachedAutoplay = startupPrefs!![AutoplayKey] ?: true
+        cachedSkipPlayedPodcastEpisodes = startupPrefs!![SkipPlayedPodcastEpisodesKey] ?: false
         _showQueueStopAfterEach.value = startupPrefs!![ShowQueueStopAfterEachKey] ?: false
         player = createExoPlayer(prefs = startupPrefs!!)
         player.setPauseAtEndOfMediaItems(shouldPauseAtMediaBoundary(cachedAutoplay, false))
@@ -1289,6 +1299,11 @@ class MusicService :
             }
         }
         scope.launch {
+            dataStore.data.map { it[SkipPlayedPodcastEpisodesKey] ?: false }.distinctUntilChanged().collect {
+                cachedSkipPlayedPodcastEpisodes = it
+            }
+        }
+        scope.launch {
             dataStore.data.map { it[DisableLoadMoreWhenRepeatAllKey] ?: false }.distinctUntilChanged().collect { cachedDisableLoadMoreWhenRepeatAll = it }
         }
         scope.launch {
@@ -1403,15 +1418,26 @@ class MusicService :
                 if (ticks % 5 == 0) {
                     failureSkipBudget.observeProgress(player.currentMediaItem?.mediaId, player.currentPosition)
                 }
-                if (ticks % 15 == 0) {
-                    if (cachedPersistentQueue) {
-                        saveQueueToDisk()
+                val currentMetadata = player.currentMediaItem?.metadata
+                if (currentMetadata?.isEpisode == true && player.isPlaying && player.currentPosition > 0) {
+                    activeEpisodeHasPlayed = true
+                    previousEpisodeMetadata = currentMetadata
+                    previousEpisodePosition = player.currentPosition
+                    val liveDuration = player.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
+                    if (liveDuration > 0L) {
+                        previousEpisodeDurationMs = liveDuration
                     }
-                    val currentMetadata = player.currentMediaItem?.metadata
-                    if (currentMetadata?.isEpisode == true && player.isPlaying && player.currentPosition > 0) {
-                        previousEpisodePosition = player.currentPosition
-                        saveEpisodePosition(currentMetadata.id, player.currentPosition)
+                    if (ticks % 15 == 0) {
+                        saveEpisodePosition(
+                            episodeId = currentMetadata.id,
+                            positionMs = player.currentPosition,
+                            durationMs = previousEpisodeDurationMs,
+                            metadata = currentMetadata,
+                        )
                     }
+                }
+                if (ticks % 15 == 0 && cachedPersistentQueue) {
+                    saveQueueToDisk()
                 }
             }
         }
@@ -2818,32 +2844,86 @@ class MusicService :
 
     private var previousMediaItemIndex = C.INDEX_UNSET
     private var previousEpisodeId: String? = null
+    private var previousEpisodeMetadata: MediaMetadata? = null
 
     // Tracks the mediaId that was playing immediately before the current
     // onMediaItemTransition call, so we can decide whether IT finished
     // naturally (and is therefore safe to mark as fully cached).
     private var lastTransitionedMediaId: String? = null
     private var previousEpisodePosition: Long = 0L
+    private var previousEpisodeDurationMs: Long = 0L
+    private var activeEpisodeHasPlayed: Boolean = false
+    private var skipPlayedJob: Job? = null
 
     /**
-     * Save podcast episode playback position to database.
-     * Only saves if the item is an episode and position is meaningful (> 3 seconds).
+     * Save podcast episode playback position (or played marker near completion) to database.
+     * Only saves if position is meaningful (>= 3 seconds), and preserves already-marked played state.
      */
     private fun saveEpisodePosition(
         episodeId: String,
         positionMs: Long,
+        durationMs: Long = 0L,
+        metadata: MediaMetadata? = null,
     ) {
-        if (positionMs < 3000) return // Don't save if less than 3 seconds played
+        if (positionMs < EPISODE_MIN_PROGRESS_MS) return // Don't save if less than 3 seconds played
         scope.launch(Dispatchers.IO + SilentHandler) {
-            database.updatePlaybackPosition(episodeId, positionMs)
-            Timber.tag(TAG).d("Saved episode position: $episodeId at ${positionMs}ms")
+            if (metadata != null && database.songEntity(episodeId) == null) {
+                database.insert(metadata)
+            }
+            if (durationMs > 0L) {
+                database.updateDurationIfMissing(episodeId, (durationMs / 1000L).toInt())
+            }
+            val existingState = database.getEpisodePlaybackStates(listOf(episodeId))[episodeId]
+            if (existingState?.playbackPosition == EPISODE_PLAYED_SENTINEL_MS) {
+                return@launch
+            }
+            val effectiveDurationMs =
+                if (durationMs > 0L) {
+                    durationMs
+                } else {
+                    (existingState?.duration ?: 0)
+                        .takeIf { it > 0 }
+                        ?.times(1000L)
+                        ?: 0L
+                }
+            val targetPosition =
+                if (isEpisodeCompletedPosition(positionMs, effectiveDurationMs)) {
+                    EPISODE_PLAYED_SENTINEL_MS
+                } else {
+                    positionMs
+                }
+            database.updatePlaybackPosition(episodeId, targetPosition)
+            Timber.tag(TAG).d("Saved episode position: $episodeId at ${targetPosition}ms")
+        }
+    }
+
+    private fun markEpisodePlayed(
+        episodeId: String,
+        durationMs: Long = 0L,
+        metadata: MediaMetadata? = null,
+    ) {
+        scope.launch(Dispatchers.IO + SilentHandler) {
+            if (metadata != null && database.songEntity(episodeId) == null) {
+                database.insert(metadata)
+            }
+            if (durationMs > 0L) {
+                database.updateDurationIfMissing(episodeId, (durationMs / 1000L).toInt())
+            }
+            database.updatePlaybackPosition(episodeId, EPISODE_PLAYED_SENTINEL_MS)
+            Timber.tag(TAG).d("Marked episode played: $episodeId")
         }
     }
 
     private val episodePositionRestorer by lazy {
         EpisodePositionRestorer(
             scope = scope,
-            loadPosition = { database.getPlaybackPosition(it) },
+            loadPosition = { episodeId ->
+                val stateRow = database.getEpisodePlaybackStates(listOf(episodeId))[episodeId]
+                episodeResumePositionMs(
+                    playbackPositionMs = stateRow?.playbackPosition,
+                    durationSeconds = stateRow?.duration ?: -1,
+                ).takeIf { it > 0L }
+            },
             currentEpisodeId = { player.currentMediaItem?.mediaId },
             seekTo = { player.seekTo(it) },
         )
@@ -2875,15 +2955,24 @@ class MusicService :
         initialBufferRecoveryAttemptedMediaId = null
         retryJob?.cancel()
         retryJob = null
+        skipPlayedJob?.cancel()
+        skipPlayedJob = null
         updateInitialBufferRecovery(player.playbackState)
 
+        val completedEpisodeId =
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) previousEpisodeId else null
         previousEpisodeId?.let { episodeId ->
-            if (previousEpisodePosition > 0) {
-                saveEpisodePosition(episodeId, previousEpisodePosition)
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                markEpisodePlayed(episodeId, previousEpisodeDurationMs, previousEpisodeMetadata)
+            } else if (activeEpisodeHasPlayed && previousEpisodePosition > 0) {
+                saveEpisodePosition(episodeId, previousEpisodePosition, previousEpisodeDurationMs, previousEpisodeMetadata)
             }
         }
         previousEpisodeId = null
         previousEpisodePosition = 0L
+        previousEpisodeDurationMs = 0L
+        previousEpisodeMetadata = null
+        activeEpisodeHasPlayed = false
 
         val newMetadata = mediaItem?.metadata
         updateNotification()
@@ -2900,8 +2989,62 @@ class MusicService :
         }
         if (newMetadata?.isEpisode == true) {
             previousEpisodeId = newMetadata.id
+            previousEpisodeMetadata = newMetadata
         }
         episodePositionRestorer.onTransition(newMetadata?.takeIf { it.isEpisode }?.id, reason)
+        if (cachedSkipPlayedPodcastEpisodes &&
+            reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
+            newMetadata?.isEpisode == true
+        ) {
+            val expectedId = newMetadata.id
+            val currentIndex = player.currentMediaItemIndex
+            val itemCount = player.mediaItemCount
+            val timeline = player.currentTimeline
+            val repeatMode = player.repeatMode
+            val shuffleEnabled = player.shuffleModeEnabled
+            if (itemCount > 1 && currentIndex in 0 until itemCount) {
+                val itemEntries =
+                    List(itemCount) { idx ->
+                        val item = player.getMediaItemAt(idx)
+                        item.mediaId to (item.metadata?.isEpisode == true)
+                    }
+                val orderIndices = HashMap<Int, Int>(itemCount)
+                for (i in 0 until itemCount) {
+                    orderIndices[i] = timeline.getNextWindowIndex(i, repeatMode, shuffleEnabled)
+                }
+                skipPlayedJob =
+                    scope.launch(Dispatchers.IO + SilentHandler) {
+                        val episodeIds = itemEntries.filter { it.second }.map { it.first }
+                        val states = database.getEpisodePlaybackStates(episodeIds)
+                        fun isPlayedAt(idx: Int): Boolean {
+                            val (id, isEp) = itemEntries[idx]
+                            if (!isEp) return false
+                            if (id == completedEpisodeId) return true
+                            val row = states[id] ?: return false
+                            return isEpisodePlayed(row.playbackPosition, row.duration)
+                        }
+                        if (!isPlayedAt(currentIndex)) return@launch
+                        val nextIndex =
+                            findNextUnplayedTimelineIndex(
+                                currentIndex = currentIndex,
+                                itemCount = itemCount,
+                                nextIndexProvider = { idx -> orderIndices[idx] ?: C.INDEX_UNSET },
+                                isItemPlayedEpisode = ::isPlayedAt,
+                            )
+                        withContext(Dispatchers.Main) {
+                            if (player.currentMediaItem?.mediaId == expectedId &&
+                                player.currentMediaItemIndex == currentIndex
+                            ) {
+                                if (nextIndex != null) {
+                                    player.seekTo(nextIndex, 0L)
+                                } else {
+                                    player.pause()
+                                }
+                            }
+                        }
+                    }
+            }
+        }
         if (mediaItem == null) setQueueStopAfterEach(false)
 
         // Force Repeat One if the player ignored it and auto-advanced
@@ -2992,6 +3135,12 @@ class MusicService :
         updateInitialBufferRecovery(playbackState)
 
         if (playbackState == Player.STATE_ENDED) {
+            val endedMeta = player.currentMediaItem?.metadata
+            if (endedMeta?.isEpisode == true) {
+                val endedDuration = player.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: previousEpisodeDurationMs
+                markEpisodePlayed(endedMeta.id, endedDuration, endedMeta)
+                activeEpisodeHasPlayed = false
+            }
             // Do not restart repeat/autoplay when an end-of-media or end-of-queue timer is completing.
             if (_queueStopAfterEach.value) return
             val timer = sleepTimer ?: return
@@ -3078,10 +3227,13 @@ class MusicService :
 
         if (!playWhenReady) {
             val currentMetadata = player.currentMediaItem?.metadata
-            if (currentMetadata?.isEpisode == true && player.currentPosition > 0) {
-                saveEpisodePosition(currentMetadata.id, player.currentPosition)
+            if (currentMetadata?.isEpisode == true && activeEpisodeHasPlayed && player.currentPosition > 0) {
+                val durationMs = player.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: previousEpisodeDurationMs
                 previousEpisodePosition = player.currentPosition
+                if (durationMs > 0L) previousEpisodeDurationMs = durationMs
+                saveEpisodePosition(currentMetadata.id, player.currentPosition, durationMs, currentMetadata)
             }
+            activeEpisodeHasPlayed = false
         }
 
         if (playWhenReady) {
@@ -3173,6 +3325,9 @@ class MusicService :
             isPlayingFlow.value = player.isPlaying
             updateWidgetUI(player.isPlaying)
             if (player.isPlaying) {
+                if (player.currentMediaItem?.metadata?.isEpisode == true) {
+                    activeEpisodeHasPlayed = true
+                }
                 discordIntentionalDisconnect = false
                 screenOffHandler.removeCallbacks(screenOffTimeout)
                 screenOffHandler.removeCallbacks(pauseTimeout)
@@ -4832,9 +4987,35 @@ class MusicService :
         }
 
         val currentMetadata = player.currentMediaItem?.metadata
-        if (currentMetadata?.isEpisode == true && player.currentPosition > 0) {
+        if (currentMetadata?.isEpisode == true && activeEpisodeHasPlayed && player.currentPosition >= EPISODE_MIN_PROGRESS_MS) {
+            val destroyPosition = player.currentPosition
+            val destroyDuration = player.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: previousEpisodeDurationMs
             runBlocking(Dispatchers.IO) {
-                database.updatePlaybackPosition(currentMetadata.id, player.currentPosition)
+                if (database.songEntity(currentMetadata.id) == null) {
+                    database.insert(currentMetadata)
+                }
+                if (destroyDuration > 0L) {
+                    database.updateDurationIfMissing(currentMetadata.id, (destroyDuration / 1000L).toInt())
+                }
+                val existingState = database.getEpisodePlaybackStates(listOf(currentMetadata.id))[currentMetadata.id]
+                if (existingState?.playbackPosition != EPISODE_PLAYED_SENTINEL_MS) {
+                    val effectiveDurationMs =
+                        if (destroyDuration > 0L) {
+                            destroyDuration
+                        } else {
+                            (existingState?.duration ?: 0)
+                                .takeIf { it > 0 }
+                                ?.times(1000L)
+                                ?: 0L
+                        }
+                    val targetPosition =
+                        if (isEpisodeCompletedPosition(destroyPosition, effectiveDurationMs)) {
+                            EPISODE_PLAYED_SENTINEL_MS
+                        } else {
+                            destroyPosition
+                        }
+                    database.updatePlaybackPosition(currentMetadata.id, targetPosition)
+                }
             }
         }
 

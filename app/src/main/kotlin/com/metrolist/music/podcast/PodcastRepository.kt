@@ -2,6 +2,7 @@ package com.metrolist.music.podcast
 
 import android.content.Context
 import com.metrolist.music.R
+import com.metrolist.music.cache.PodcastImageCachePolicy
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.models.MediaMetadata
@@ -30,13 +31,14 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-const val PODCAST_USER_AGENT = "MetroVerse/1.3.2 (Android; Podcast)"
+const val PODCAST_USER_AGENT = "MetroVerse/1.3.3 (Android; Podcast)"
 
 @Singleton
 class PodcastRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: MusicDatabase,
     private val transcriptRepository: TranscriptRepository,
+    private val podcastImageCachePolicy: PodcastImageCachePolicy = PodcastImageCachePolicy(),
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -147,6 +149,7 @@ class PodcastRepository @Inject constructor(
             fallbackArtwork = fallbackArtworkUrl,
             existingArtwork = existing?.thumbnailUrl,
         ).orEmpty()
+        podcastImageCachePolicy.protectPrimaryUrl(artwork)
         val now = LocalDateTime.now()
         val podcast = PodcastEntity(
             id = podcastId,
@@ -196,6 +199,7 @@ class PodcastRepository @Inject constructor(
             }
             .take(MAX_EPISODES_PER_FEED)
             .forEach { metadata ->
+                podcastImageCachePolicy.registerEpisodeArtwork(metadata.thumbnailUrl, artwork)
                 val existingSong = database.getSongByIdBlocking(metadata.id)
                 if (existingSong == null) {
                     database.insert(metadata)

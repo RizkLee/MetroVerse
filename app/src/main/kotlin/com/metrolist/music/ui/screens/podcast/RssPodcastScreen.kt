@@ -68,13 +68,18 @@ import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.constants.SkipPlayedPodcastEpisodesKey
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.queues.ListQueue
+import com.metrolist.music.podcast.buildPodcastPlaybackQueue
+import com.metrolist.music.podcast.episodeResumePositionMs
+import com.metrolist.music.podcast.isEpisodePlayed
 import com.metrolist.music.ui.component.ExpandableText
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.utils.backToMain
+import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.RssPodcastViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -92,6 +97,7 @@ fun RssPodcastScreen(
     val error by viewModel.error.collectAsStateWithLifecycle()
     val currentMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsStateWithLifecycle()
+    val skipPlayedPodcastEpisodes by rememberPreference(SkipPlayedPodcastEpisodesKey, defaultValue = false)
     val listState = rememberLazyListState()
     val showCollapsedTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
     val refreshState = rememberPullToRefreshState()
@@ -255,12 +261,25 @@ fun RssPodcastScreen(
                                 if (currentMetadata?.id == song.id) {
                                     playerConnection.togglePlayPause()
                                 } else {
+                                    val playedIds =
+                                        filteredEpisodes
+                                            .filter { isEpisodePlayed(it.song.playbackPosition, it.song.duration) }
+                                            .mapTo(mutableSetOf()) { it.id }
+                                    val selection =
+                                        buildPodcastPlaybackQueue(
+                                            items = filteredEpisodes,
+                                            startIndex = index,
+                                            idSelector = Song::id,
+                                            playedIds = playedIds,
+                                            skipPlayed = skipPlayedPodcastEpisodes,
+                                            keepTappedStartItem = true,
+                                        )
                                     playerConnection.playQueue(
                                         ListQueue(
                                             title = currentPodcast.title,
-                                            items = filteredEpisodes.map(Song::toMediaItem),
-                                            startIndex = index,
-                                            position = song.song.playbackPosition ?: 0L,
+                                            items = selection.items.map(Song::toMediaItem),
+                                            startIndex = selection.startIndex,
+                                            position = episodeResumePositionMs(song.song.playbackPosition, song.song.duration),
                                         ),
                                     )
                                 }

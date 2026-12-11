@@ -24,8 +24,8 @@ class InstalledChangelogTest {
     fun englishAndChineseInstalledNotesDescribeTheCurrentBuildAndLanguages() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val terms = mapOf(
-            Locale.ENGLISH to listOf("subtitles", "content filtering", "episode cover artwork", "show cover"),
-            Locale.SIMPLIFIED_CHINESE to listOf("播客字幕", "内容过滤", "单集封面", "节目封面"),
+            Locale.ENGLISH to listOf("podcast episode", "skip played", "image cache", "Apple Music", "out-of-memory"),
+            Locale.SIMPLIFIED_CHINESE to listOf("播客单集", "跳过已播", "图片缓存", "Apple Music", "内存溢出"),
         )
         terms.forEach { (locale, languages) ->
             val configuration = Configuration(context.resources.configuration).apply { setLocale(locale) }

@@ -2,6 +2,21 @@
 
 All notable MetroVerse-specific changes are recorded here. Upstream Metrolist history remains available in Git history.
 
+## 1.3.3 - 2026-12-11
+
+### Added
+
+- Add podcast episode listening progress, played status indicators, mark as played/unplayed actions, and a Queue setting to skip played podcast episodes.
+
+### Changed
+
+- Prioritize evicting podcast episode covers before music and podcast show covers when image cache storage fills up.
+- Improve loading reliability for Apple Music animated artwork, artist animations, and lyrics songwriter credits.
+
+### Fixed
+
+- Fix an out-of-memory crash when opening the account dialog from Home and reduce memory usage across artwork and artist pages.
+
 ## 1.3.2 - 2026-12-09
 
 ### Fixed

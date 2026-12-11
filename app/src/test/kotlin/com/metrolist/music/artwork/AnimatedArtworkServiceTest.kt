@@ -8,6 +8,8 @@ package com.metrolist.music.artwork
 import android.app.Application
 import com.metrolist.music.constants.AnimatedCoverResolution
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -486,5 +488,102 @@ class AnimatedArtworkServiceTest {
             assertNotNull(resolved)
             assertEquals("$base/hls/sq/sq720.m3u8", resolved?.url)
             service.dispose()
+        }
+
+    @Test
+    fun `dev token persists across instances, deduplicates concurrent fetches, and retries after 401`() =
+        runBlocking {
+            val base = server.url("").toString().trimEnd('/')
+            val now = 1_700_000_000L
+            val staleJwt = testJwt(now + 3600L)
+            val freshJwt = testJwt(now + 7200L)
+            val tokenBrowseCount = AtomicInteger(0)
+            val rejectStale = java.util.concurrent.atomic.AtomicBoolean(false)
+
+            server.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        val path = request.url.encodedPath
+                        val activeJwt = if (rejectStale.get()) freshJwt else staleJwt
+                        return when {
+                            path == "/search" -> {
+                                MockResponse(
+                                    code = 200,
+                                    body =
+                                        """
+                                        {
+                                          "resultCount": 2,
+                                          "results": [
+                                            {"kind":"song","trackId":3001,"trackName":"Starlight","artistName":"Muse","collectionId":777,"collectionName":"Black Holes"},
+                                            {"kind":"song","trackId":3002,"trackName":"Resistance","artistName":"Muse","collectionId":778,"collectionName":"New Album"},
+                                            {"artistName":"Muse","artistId":888}
+                                          ]
+                                        }
+                                        """.trimIndent(),
+                                )
+                            }
+
+                            path == "/us/browse" -> {
+                                tokenBrowseCount.incrementAndGet()
+                                MockResponse(code = 200, body = """<script src="/assets/index-tok.js"></script>""")
+                            }
+
+                            path == "/assets/index-tok.js" -> {
+                                MockResponse(code = 200, body = """const t="$activeJwt";""")
+                            }
+
+                            path == "/v1/catalog/us/albums/777" || path == "/v1/catalog/us/albums/778" -> {
+                                val albumId = path.substringAfterLast('/')
+                                val auth = request.headers["Authorization"]
+                                if (rejectStale.get() && auth == "Bearer $staleJwt") {
+                                    MockResponse(code = 401)
+                                } else {
+                                    MockResponse(
+                                        code = 200,
+                                        body =
+                                            """
+                                            {"resources":{"albums":{"$albumId":{"attributes":{"editorialVideo":{"motionSquareVideo1x1":{"video":"$base/hls/sq/master.m3u8"}}}}}}}
+                                            """.trimIndent(),
+                                    )
+                                }
+                            }
+
+                            path == "/hls/sq/master.m3u8" -> {
+                                MockResponse(
+                                    code = 200,
+                                    body = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1200000,RESOLUTION=720x720\nsq720.m3u8",
+                                )
+                            }
+
+                            else -> MockResponse(code = 404)
+                        }
+                    }
+                }
+
+            val service1 = newService(now)
+            val parallelResults =
+                listOf("Starlight", "Starlight B").mapIndexed { idx, track ->
+                    async {
+                        service1.fetchAnimatedCoverWithStatus(title = track, artist = "Muse", album = if (idx == 0) "Black Holes" else null)
+                    }
+                }.awaitAll()
+            assertEquals(1, tokenBrowseCount.get())
+            assertTrue(parallelResults[0] is AnimatedCoverFetchResult.Found)
+            service1.dispose()
+
+            // A brand-new service instance must reuse persisted dev_token.json with zero extra /us/browse requests
+            val service2 = newService(now)
+            val coldStartHit =
+                service2.fetchAnimatedCoverWithStatus(title = "Other Track", artist = "Muse", album = "Black Holes")
+            assertEquals(1, tokenBrowseCount.get())
+            assertTrue(coldStartHit is AnimatedCoverFetchResult.Found)
+
+            // When AMP returns 401 for the cached token, service invalidates it, re-fetches, and succeeds
+            rejectStale.set(true)
+            val after401 =
+                service2.fetchAnimatedCoverWithStatus(title = "Resistance", artist = "Muse", album = "New Album")
+            assertEquals(2, tokenBrowseCount.get())
+            assertTrue(after401 is AnimatedCoverFetchResult.Found)
+            service2.dispose()
         }
 }

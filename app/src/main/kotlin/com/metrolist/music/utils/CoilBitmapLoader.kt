@@ -26,6 +26,24 @@ import kotlinx.coroutines.guava.future
 import timber.log.Timber
 import java.io.IOException
 
+internal const val MAX_DECODE_DIMENSION = 512
+
+internal fun computeDecodeSampleSize(
+    srcWidth: Int,
+    srcHeight: Int,
+    maxDim: Int = MAX_DECODE_DIMENSION,
+): Int {
+    if (srcWidth <= 0 || srcHeight <= 0 || maxDim <= 0) return 1
+    var sampleSize = 1
+    while (srcWidth / (sampleSize * 2) >= maxDim && srcHeight / (sampleSize * 2) >= maxDim) {
+        sampleSize *= 2
+    }
+    if (maxOf(srcWidth / sampleSize, srcHeight / sampleSize) > maxDim * 2) {
+        sampleSize *= 2
+    }
+    return sampleSize
+}
+
 class CoilBitmapLoader(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -50,7 +68,12 @@ class CoilBitmapLoader(
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> =
         scope.future(Dispatchers.IO) {
             try {
-                val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inSampleSize = computeDecodeSampleSize(bounds.outWidth, bounds.outHeight)
+                }
+                val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, decodeOpts)
                 bitmap?.createIndependentCopy() ?: createFallbackBitmap()
             } catch (e: Exception) {
                 Timber.tag("CoilBitmapLoader").w(e, "Failed to decode bitmap data")
@@ -64,6 +87,7 @@ class CoilBitmapLoader(
                 ImageRequest
                     .Builder(context)
                     .data(uri)
+                    .size(MAX_DECODE_DIMENSION, MAX_DECODE_DIMENSION)
                     .allowHardware(false)
                     .build()
 

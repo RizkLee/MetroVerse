@@ -1083,4 +1083,13 @@
     <string name="app_icon_piano_black">Nero pianoforte</string>
     <string name="add_podcast_feed_description">Inserisci o incolla l\'URL di un feed podcast RSS o Atom pubblico per iscriverti.</string>
     <string name="podcast_feed_url_invalid">Inserisci un URL di feed http:// o https:// valido.</string>
+    <string name="skip_played_podcast_episodes">Salta gli episodi ascoltati</string>
+    <string name="skip_played_podcast_episodes_desc">Salta gli episodi già completati durante la riproduzione o in modalità casuale</string>
+    <string name="podcast_episode_played">Ascoltato</string>
+    <string name="podcast_less_than_min_left">Meno di 1 min</string>
+    <string name="podcast_minutes_left">%1$d min rimasti</string>
+    <string name="podcast_hours_left">%1$d h rimasta</string>
+    <string name="podcast_hours_minutes_left">%1$d h %2$d min rimasti</string>
+    <string name="mark_as_played">Segna come ascoltato</string>
+    <string name="mark_as_unplayed">Segna come non ascoltato</string>
 </resources>

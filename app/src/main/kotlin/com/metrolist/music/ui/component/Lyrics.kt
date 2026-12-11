@@ -141,6 +141,7 @@ import com.metrolist.music.lyrics.shouldRequestAutomaticLyricsTranslation
 import com.metrolist.music.lyrics.verifiedLyricsSongId
 import com.metrolist.music.ui.component.lyrics.appendLyricsAttributionItem
 import com.metrolist.music.ui.component.lyrics.computeProgressiveLyricsBlurDp
+import com.metrolist.music.ui.component.lyrics.words.resolveWordTimedLineEndMs
 import com.metrolist.music.ui.component.lyrics.zoomedLyricsTextSize
 import com.metrolist.music.ui.component.shimmer.ShimmerHost
 import com.metrolist.music.ui.component.shimmer.TextPlaceholder
@@ -333,12 +334,7 @@ fun Lyrics(
             val entry = lines[i]
             val wordEnd = entry.words?.lastOrNull()?.let { (it.endTime * 1000).toLong() }
             val nextStart = lines.drop(i + 1).firstOrNull { !it.isBackground && it.text.isNotBlank() }?.time
-            when {
-                wordEnd != null && nextStart != null && nextStart - wordEnd <= 1200L -> nextStart
-                wordEnd != null -> wordEnd
-                nextStart != null -> nextStart
-                else -> Long.MAX_VALUE
-            }
+            resolveWordTimedLineEndMs(wordEndMs = wordEnd, nextMainStartMs = nextStart)
         }
     }
 

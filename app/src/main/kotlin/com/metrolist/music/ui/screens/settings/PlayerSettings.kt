@@ -67,6 +67,7 @@ import com.metrolist.music.constants.ShufflePlaylistFirstKey
 import com.metrolist.music.constants.SimilarContent
 import com.metrolist.music.constants.SkipSilenceInstantKey
 import com.metrolist.music.constants.SkipSilenceKey
+import com.metrolist.music.constants.SkipPlayedPodcastEpisodesKey
 import com.metrolist.music.constants.StopMusicOnTaskClearKey
 import com.metrolist.music.constants.VarispeedKey
 import com.metrolist.music.ui.component.DefaultDialog
@@ -188,6 +189,10 @@ fun PlayerSettings(
     )
     val (showQueueStopAfterEach, onShowQueueStopAfterEachChange) = rememberPreference(
         ShowQueueStopAfterEachKey,
+        defaultValue = false
+    )
+    val (skipPlayedPodcastEpisodes, onSkipPlayedPodcastEpisodesChange) = rememberPreference(
+        SkipPlayedPodcastEpisodesKey,
         defaultValue = false
     )
     val (persistentShuffleAcrossQueues, onPersistentShuffleAcrossQueuesChange) = rememberPreference(
@@ -827,6 +832,27 @@ fun PlayerSettings(
                         )
                     },
                     onClick = { onShowQueueStopAfterEachChange(!showQueueStopAfterEach) }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.skip_next),
+                    title = { Text(stringResource(R.string.skip_played_podcast_episodes)) },
+                    description = { Text(stringResource(R.string.skip_played_podcast_episodes_desc)) },
+                    trailingContent = {
+                        Switch(
+                            checked = skipPlayedPodcastEpisodes,
+                            onCheckedChange = onSkipPlayedPodcastEpisodesChange,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (skipPlayedPodcastEpisodes) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = { onSkipPlayedPodcastEpisodesChange(!skipPlayedPodcastEpisodes) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.repeat),

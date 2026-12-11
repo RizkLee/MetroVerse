@@ -1,0 +1,4 @@
+- Added podcast episode listening progress, played indicators, and a Queue setting to skip played episodes.
+- Prioritized keeping music and podcast show covers over episode covers in the image cache.
+- Improved loading reliability for Apple Music animated artwork, artist animations, and lyrics songwriter credits.
+- Fixed an out-of-memory crash when opening the account dialog from Home.

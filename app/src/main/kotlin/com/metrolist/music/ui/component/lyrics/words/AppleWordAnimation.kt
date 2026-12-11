@@ -420,7 +420,9 @@ internal fun AppleWordAnimation(
             activeSylProgressState = activeSylProgressState,
         )
 
-        val finishing = { !isActiveLine && reachedLineEnd && lastSylIdx >= 0 && curGX in 1f..(lineEndX - 0.5f) }
+        val finishing = {
+            !isActiveLine && reachedLineEnd && lastSylIdx >= 0 && computeAppleFinishSweepDurationMs(curGX, lineEndX) > 0
+        }
 
         LaunchLineColorAnimations(
             animState = animState,
@@ -458,7 +460,7 @@ internal fun AppleWordAnimation(
                                     1f,
                                     tween(
                                         durationMillis =
-                                            (minOf(500f, ownRemaining) / effectiveSpeed)
+                                            (minOf(APPLE_LYRICS_RELEASE_SETTLE_MS.toFloat(), ownRemaining) / effectiveSpeed)
                                                 .toInt()
                                                 .coerceAtLeast(1),
                                         easing = Easing { t -> t * t * (3f - 2f * t) },
@@ -468,8 +470,7 @@ internal fun AppleWordAnimation(
                                 releaseAnim.animateTo(
                                     1f,
                                     tween(
-                                        durationMillis = 1000,
-                                        delayMillis = (wordRemaining.coerceAtLeast(0f) / effectiveSpeed).toInt(),
+                                        durationMillis = (APPLE_LYRICS_RELEASE_SETTLE_MS / effectiveSpeed).toInt().coerceAtLeast(1),
                                         easing = FastOutSlowInEasing,
                                     ),
                                 )
@@ -504,7 +505,8 @@ internal fun AppleWordAnimation(
                     elevAnim.snapTo(targetElev)
                 } else if (elevAnim.targetValue != targetElev || elevAnim.isRunning) {
                     withContext(FixedMotionDurationScale) {
-                        elevAnim.animateTo(targetElev, tween(durationMillis = 1000, easing = FastOutSlowInEasing))
+                        val elevDuration = if (targetElev == 0f) APPLE_LYRICS_RELEASE_SETTLE_MS else 1000
+                        elevAnim.animateTo(targetElev, tween(durationMillis = elevDuration, easing = FastOutSlowInEasing))
                     }
                 }
             }
@@ -722,6 +724,7 @@ internal fun AppleWordAnimation(
                     null
                 }
 
+            val glowRetention = computeAppleGlowRetention(isActiveLine, showActiveWipe, curColorState, curSimpleState)
             val n = clusters.size
             var anyGlow = false
 
@@ -750,13 +753,13 @@ internal fun AppleWordAnimation(
                         rise = -emphasisRiseEm * fontSizePx * pulse
                         scale = 1f + emphasisScaleGain * pulse
                         shift = vc.normX * emphasisShiftEm * fontSizePx * pulse
-                        glowAlpha = (vc.charShadowIntensity * sample.glow).coerceIn(0f, 1f)
+                        glowAlpha = (vc.charShadowIntensity * sample.glow * glowRetention).coerceIn(0f, 1f)
                     }
                 }
 
                 val drawX = statics.baseX[idx] + shift
                 val drawY = statics.baseY[idx] + (if (vc.isHeavy) lift + rise else elevValue)
-                val isGlowing = !disableGlowAndGrow && vc.isHeavy && isEmphasised
+                val isGlowing = !disableGlowAndGrow && vc.isHeavy && isEmphasised && glowAlpha > 0.005f
 
                 clusterScales[idx] = scale
                 clusterGlowAlphas[idx] = glowAlpha

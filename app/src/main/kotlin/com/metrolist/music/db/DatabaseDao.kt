@@ -76,6 +76,12 @@ import java.util.Locale
  * Safe pattern: @Query("SELECT * FROM song WHERE id = :songId")
  * Unsafe pattern: @Query("SELECT * FROM song WHERE id = " + userInput) // DO NOT USE
  */
+data class EpisodePlaybackStateRow(
+    val id: String,
+    val duration: Int,
+    val playbackPosition: Long?,
+)
+
 @Dao
 interface DatabaseDao {
     @Query("SELECT * FROM song WHERE id = :songId LIMIT 1")
@@ -1315,6 +1321,22 @@ interface DatabaseDao {
     @Query("SELECT playbackPosition FROM song WHERE id = :songId")
     fun playbackPositionFlow(songId: String): Flow<Long?>
 
+    @Query("SELECT id, duration, playbackPosition FROM song WHERE id IN (:ids)")
+    fun episodePlaybackStates(ids: List<String>): Flow<List<EpisodePlaybackStateRow>>
+
+    @Query("SELECT id, duration, playbackPosition FROM song WHERE id IN (:ids)")
+    suspend fun getEpisodePlaybackStatesChunk(ids: List<String>): List<EpisodePlaybackStateRow>
+
+    suspend fun getEpisodePlaybackStates(ids: List<String>): Map<String, EpisodePlaybackStateRow> =
+        if (ids.isEmpty()) {
+            emptyMap()
+        } else {
+            ids.distinct().chunked(999).flatMap { getEpisodePlaybackStatesChunk(it) }.associateBy { it.id }
+        }
+
+    @Query("UPDATE song SET duration = :durationSeconds WHERE id = :songId AND duration <= 0")
+    fun updateDurationIfMissing(songId: String, durationSeconds: Int)
+
     @Transaction
     @Query("SELECT * FROM song WHERE isUploaded = 1 ORDER BY dateDownload")
     fun uploadedSongsByCreateDateAsc(): Flow<List<Song>>
@@ -1598,6 +1620,10 @@ interface DatabaseDao {
     @Query("SELECT * FROM event ORDER BY rowId ASC LIMIT 1")
     fun firstEvent(): Flow<EventWithSong?>
 
+    @Transaction
+    @Query("SELECT * FROM event ORDER BY rowId DESC LIMIT 1")
+    fun latestEvent(): Flow<EventWithSong?>
+
     @Query("SELECT COUNT(*) FROM event")
     fun eventCount(): Flow<Int>
 
@@ -1863,7 +1889,7 @@ interface DatabaseDao {
         update(
             song.song.copy(
                 title = mediaMetadata.title,
-                duration = mediaMetadata.duration,
+                duration = mediaMetadata.duration.takeIf { it > 0 } ?: song.song.duration,
                 thumbnailUrl = mediaMetadata.thumbnailUrl,
                 albumId = mediaMetadata.album?.id,
                 albumName = mediaMetadata.album?.title,
@@ -2162,4 +2188,22 @@ interface DatabaseDao {
 
     @Delete
     fun delete(podcast: PodcastEntity)
+
+    @Query("UPDATE artist SET cachedPageJson = NULL WHERE cachedPageJson IS NOT NULL")
+    suspend fun clearLegacyArtistPageCache()
+
+    @Query("SELECT DISTINCT thumbnailUrl FROM podcast WHERE thumbnailUrl IS NOT NULL AND thumbnailUrl != ''")
+    suspend fun podcastShowArtworkUrls(): List<String>
+
+    @Query(
+        """
+        SELECT DISTINCT s.thumbnailUrl
+        FROM song s
+        LEFT JOIN podcast p ON s.albumId = p.id
+        WHERE s.isEpisode = 1
+          AND s.thumbnailUrl IS NOT NULL AND s.thumbnailUrl != ''
+          AND (p.thumbnailUrl IS NULL OR s.thumbnailUrl != p.thumbnailUrl)
+        """,
+    )
+    suspend fun podcastEpisodeOnlyArtworkUrls(): List<String>
 }

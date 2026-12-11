@@ -923,7 +923,7 @@
     <string name="metroverse_metrolist_relationship">MetroVerse is based on Metrolist and retains its music architecture, interface foundations, contributors, and GPL history.</string>
     <string name="metroverse_podium_relationship">The RSS and Apple Podcasts integration was developed by studying and adapting concepts from Podium under GPL-3.0.</string>
     <string name="metroverse_apple_podcasts_attribution">Apple Podcasts provides public discovery, charts, search metadata, and artwork. MetroVerse plays public RSS feeds independently and is not affiliated with Apple.</string>
-    <string name="metroverse_changelog_body">MetroVerse 1.3.2\n\n• Fixed a crash when a podcast episode ends with subtitles or on-device speech recognition active\n• Fixed album track selection playing an earlier song when content filtering hides tracks in the album\n• Fixed missing podcast episode cover artwork and added fallback to the show cover when episode artwork is unavailable or fails to load</string>
+    <string name="metroverse_changelog_body">MetroVerse 1.3.3\n\n• Added podcast episode playback progress, played status indicators, and an option in Queue settings to skip played episodes\n• Prioritized keeping music and podcast show covers over episode covers in the image cache\n• Improved loading reliability for Apple Music animated artwork, artist animations, and lyrics songwriter credits\n• Fixed an out-of-memory crash when opening the account dialog from Home</string>
     <string name="wanna_play_favorite_song">Want to play their favorite song?</string>
     <string name="yeah">Yeah!</string>
     <string name="stands_with_palestine">This project stands with Palestine 🇵🇸</string>
@@ -1294,4 +1294,13 @@
     <string name="app_icon_piano_black">Piano Black</string>
     <string name="add_podcast_feed_description">Enter or paste a public RSS or Atom podcast feed URL to subscribe.</string>
     <string name="podcast_feed_url_invalid">Enter a valid http:// or https:// feed URL.</string>
+    <string name="skip_played_podcast_episodes">Skip played podcast episodes</string>
+    <string name="skip_played_podcast_episodes_desc">Skip episodes you have already finished when playing or shuffling</string>
+    <string name="podcast_episode_played">Played</string>
+    <string name="podcast_less_than_min_left">&lt; 1 min left</string>
+    <string name="podcast_minutes_left">%1$d min left</string>
+    <string name="podcast_hours_left">%1$d hr left</string>
+    <string name="podcast_hours_minutes_left">%1$d hr %2$d min left</string>
+    <string name="mark_as_played">Mark as played</string>
+    <string name="mark_as_unplayed">Mark as unplayed</string>
 </resources>

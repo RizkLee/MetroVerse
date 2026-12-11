@@ -69,6 +69,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.metrolist.music.ui.utils.resize
+import com.metrolist.innertube.models.EpisodeItem
 import com.metrolist.innertube.models.PodcastItem
 import timber.log.Timber
 import com.metrolist.music.LocalDatabase
@@ -76,14 +77,21 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.constants.SkipPlayedPodcastEpisodesKey
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.queues.ListQueue
+import com.metrolist.music.podcast.EpisodePlaybackState
+import com.metrolist.music.podcast.buildPodcastPlaybackQueue
+import com.metrolist.music.podcast.episodeResumePositionMs
+import com.metrolist.music.podcast.isEpisodePlayed
+import com.metrolist.music.podcast.resolveEpisodePlaybackState
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.YouTubeListItem
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.utils.backToMain
+import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.OnlinePodcastViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -106,6 +114,8 @@ fun OnlinePodcastScreen(
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val libraryPodcast by viewModel.libraryPodcast.collectAsStateWithLifecycle()
+    val episodePlaybackStates by viewModel.episodePlaybackStates.collectAsStateWithLifecycle()
+    val skipPlayedPodcastEpisodes by rememberPreference(SkipPlayedPodcastEpisodesKey, defaultValue = false)
 
     val lazyListState = rememberLazyListState()
 
@@ -189,24 +199,58 @@ fun OnlinePodcastScreen(
                         items = filteredEpisodes,
                         key = { _, episode -> episode.id }
                     ) { index, episode ->
+                        val stateRow = episodePlaybackStates[episode.id]
+                        val effectiveDuration = stateRow?.duration?.takeIf { it > 0 } ?: episode.duration ?: -1
+                        val playbackState = resolveEpisodePlaybackState(stateRow?.playbackPosition, effectiveDuration)
+                        val isEpisodeActive = mediaMetadata?.id == episode.id
                         YouTubeListItem(
                             item = episode,
-                            isActive = mediaMetadata?.id == episode.id,
+                            isActive = isEpisodeActive,
                             isPlaying = isPlaying,
+                            customSubtitleContent = {
+                                PodcastEpisodeSubtitleRow(
+                                    state = playbackState,
+                                    durationSeconds = effectiveDuration,
+                                    leadingMetadata = episode.author?.name?.takeIf { it.isNotBlank() },
+                                )
+                            },
+                            extraSubtitleContent =
+                                if (playbackState is EpisodePlaybackState.InProgress && playbackState.durationMs > 0L) {
+                                    { PodcastEpisodeProgressBar(state = playbackState) }
+                                } else {
+                                    null
+                                },
+                            titleColor = podcastEpisodeTitleColor(playbackState, isEpisodeActive),
                             modifier = Modifier
                                 .combinedClickable(
                                     onClick = {
                                         if (episode.id == mediaMetadata?.id) {
                                             playerConnection.togglePlayPause()
                                         } else {
-                                            Timber.d("Playing episode: ${episode.title}, index: $index, total episodes: ${filteredEpisodes.size}")
-                                            val mediaItems = filteredEpisodes.map { it.toMediaMetadata().toMediaItem() }
+                                            val playedIds =
+                                                filteredEpisodes.mapNotNullTo(mutableSetOf()) { ep ->
+                                                    val row = episodePlaybackStates[ep.id]
+                                                    val dur = row?.duration?.takeIf { it > 0 } ?: ep.duration ?: -1
+                                                    if (isEpisodePlayed(row?.playbackPosition, dur)) ep.id else null
+                                                }
+                                            val selection =
+                                                buildPodcastPlaybackQueue(
+                                                    items = filteredEpisodes,
+                                                    startIndex = index,
+                                                    idSelector = EpisodeItem::id,
+                                                    playedIds = playedIds,
+                                                    skipPlayed = skipPlayedPodcastEpisodes,
+                                                    keepTappedStartItem = true,
+                                                )
+                                            Timber.d("Playing episode: ${episode.title}, index: ${selection.startIndex}, total episodes: ${selection.items.size}")
+                                            val mediaItems = selection.items.map { it.toMediaMetadata().toMediaItem() }
                                             Timber.d("Created ${mediaItems.size} media items for queue")
                                             playerConnection.playQueue(
                                                 ListQueue(
                                                     title = podcast?.title,
                                                     items = mediaItems,
-                                                    startIndex = index
+                                                    startIndex = selection.startIndex,
+                                                    position = episodeResumePositionMs(stateRow?.playbackPosition, effectiveDuration),
                                                 )
                                             )
                                         }

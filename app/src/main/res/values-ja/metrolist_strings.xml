@@ -1050,4 +1050,13 @@
     <string name="app_icon_piano_black">ピアノブラック</string>
     <string name="add_podcast_feed_description">公開されている RSS または Atom ポッドキャストのフィード URL を入力または貼り付けて購読します。</string>
     <string name="podcast_feed_url_invalid">有効な http:// または https:// のフィード URL を入力してください。</string>
+    <string name="skip_played_podcast_episodes">再生済みのエピソードをスキップ</string>
+    <string name="skip_played_podcast_episodes_desc">通常再生またはシャッフル再生時に再生済みのエピソードをスキップします</string>
+    <string name="podcast_episode_played">再生済み</string>
+    <string name="podcast_less_than_min_left">残り 1 分未満</string>
+    <string name="podcast_minutes_left">残り %1$d 分</string>
+    <string name="podcast_hours_left">残り %1$d 時間</string>
+    <string name="podcast_hours_minutes_left">残り %1$d 時間 %2$d 分</string>
+    <string name="mark_as_played">再生済みにする</string>
+    <string name="mark_as_unplayed">未再生にする</string>
 </resources>

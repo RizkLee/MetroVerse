@@ -40,13 +40,18 @@ import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.constants.SkipPlayedPodcastEpisodesKey
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.queues.ListQueue
+import com.metrolist.music.podcast.buildPodcastPlaybackQueue
+import com.metrolist.music.podcast.episodeResumePositionMs
+import com.metrolist.music.podcast.isEpisodePlayed
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.screens.podcast.PodcastEpisodeRow
 import com.metrolist.music.utils.makeTimeString
+import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.LibraryPodcastsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,6 +75,7 @@ fun PodcastCollectionScreen(
     )
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsStateWithLifecycle()
     val currentMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    val skipPlayedPodcastEpisodes by rememberPreference(SkipPlayedPodcastEpisodesKey, defaultValue = false)
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -82,18 +88,50 @@ fun PodcastCollectionScreen(
                     icon = placeholderIcon,
                     episodes = episodes,
                     onShuffle = {
+                        val playedIds =
+                            episodes
+                                .filter { isEpisodePlayed(it.song.playbackPosition, it.song.duration) }
+                                .mapTo(mutableSetOf()) { it.id }
+                        val selection =
+                            buildPodcastPlaybackQueue(
+                                items = episodes,
+                                startIndex = 0,
+                                idSelector = Song::id,
+                                playedIds = playedIds,
+                                skipPlayed = skipPlayedPodcastEpisodes,
+                                keepTappedStartItem = false,
+                            )
+                        val shuffled = selection.items.shuffled()
+                        val firstItem = shuffled.firstOrNull()
                         playerConnection.playQueue(
                             ListQueue(
                                 title = title,
-                                items = episodes.shuffled().map { it.toMediaItem() },
+                                items = shuffled.map { it.toMediaItem() },
+                                position = firstItem?.let { episodeResumePositionMs(it.song.playbackPosition, it.song.duration) } ?: 0L,
                             ),
                         )
                     },
                     onPlay = {
+                        val playedIds =
+                            episodes
+                                .filter { isEpisodePlayed(it.song.playbackPosition, it.song.duration) }
+                                .mapTo(mutableSetOf()) { it.id }
+                        val selection =
+                            buildPodcastPlaybackQueue(
+                                items = episodes,
+                                startIndex = 0,
+                                idSelector = Song::id,
+                                playedIds = playedIds,
+                                skipPlayed = skipPlayedPodcastEpisodes,
+                                keepTappedStartItem = false,
+                            )
+                        val firstItem = selection.items.getOrNull(selection.startIndex)
                         playerConnection.playQueue(
                             ListQueue(
                                 title = title,
-                                items = episodes.map { it.toMediaItem() },
+                                items = selection.items.map { it.toMediaItem() },
+                                startIndex = selection.startIndex,
+                                position = firstItem?.let { episodeResumePositionMs(it.song.playbackPosition, it.song.duration) } ?: 0L,
                             ),
                         )
                     },
@@ -132,12 +170,25 @@ fun PodcastCollectionScreen(
                             if (currentMetadata?.id == episode.id) {
                                 playerConnection.togglePlayPause()
                             } else {
+                                val playedIds =
+                                    episodes
+                                        .filter { isEpisodePlayed(it.song.playbackPosition, it.song.duration) }
+                                        .mapTo(mutableSetOf()) { it.id }
+                                val selection =
+                                    buildPodcastPlaybackQueue(
+                                        items = episodes,
+                                        startIndex = index,
+                                        idSelector = Song::id,
+                                        playedIds = playedIds,
+                                        skipPlayed = skipPlayedPodcastEpisodes,
+                                        keepTappedStartItem = true,
+                                    )
                                 playerConnection.playQueue(
                                     ListQueue(
                                         title = title,
-                                        items = episodes.map { it.toMediaItem() },
-                                        startIndex = index,
-                                        position = episode.song.playbackPosition ?: 0L,
+                                        items = selection.items.map { it.toMediaItem() },
+                                        startIndex = selection.startIndex,
+                                        position = episodeResumePositionMs(episode.song.playbackPosition, episode.song.duration),
                                     ),
                                 )
                             }

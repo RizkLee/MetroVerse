@@ -1082,4 +1082,13 @@
     <string name="app_icon_piano_black">Preto piano</string>
     <string name="add_podcast_feed_description">Digite ou cole a URL de um feed RSS ou Atom público de podcast para assinar.</string>
     <string name="podcast_feed_url_invalid">Digite uma URL de feed http:// ou https:// válida.</string>
+    <string name="skip_played_podcast_episodes">Pular episódios reproduzidos</string>
+    <string name="skip_played_podcast_episodes_desc">Pular episódios já concluídos ao reproduzir em sequência ou em modo aleatório</string>
+    <string name="podcast_episode_played">Reproduzido</string>
+    <string name="podcast_less_than_min_left">&lt; 1 min restante</string>
+    <string name="podcast_minutes_left">%1$d min restantes</string>
+    <string name="podcast_hours_left">%1$d h restante</string>
+    <string name="podcast_hours_minutes_left">%1$d h %2$d min restantes</string>
+    <string name="mark_as_played">Marcar como reproduzido</string>
+    <string name="mark_as_unplayed">Marcar como não reproduzido</string>
 </resources>

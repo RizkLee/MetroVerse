@@ -1097,4 +1097,13 @@
     <string name="app_icon_piano_black">Чёрные клавиши</string>
     <string name="add_podcast_feed_description">Введите или вставьте URL публичной RSS- или Atom-ленты подкаста, чтобы подписаться.</string>
     <string name="podcast_feed_url_invalid">Введите корректный URL ленты с http:// или https://.</string>
+    <string name="skip_played_podcast_episodes">Пропускать прослушанные выпуски</string>
+    <string name="skip_played_podcast_episodes_desc">Пропускать завершённые выпуски при обычном и случайном воспроизведении</string>
+    <string name="podcast_episode_played">Прослушано</string>
+    <string name="podcast_less_than_min_left">Осталось &lt; 1 мин</string>
+    <string name="podcast_minutes_left">Осталось %1$d мин</string>
+    <string name="podcast_hours_left">Осталось %1$d ч</string>
+    <string name="podcast_hours_minutes_left">Осталось %1$d ч %2$d мин</string>
+    <string name="mark_as_played">Отметить как прослушанный</string>
+    <string name="mark_as_unplayed">Отметить как непрослушанный</string>
 </resources>

@@ -81,6 +81,7 @@ import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalNetworkConnectivityObserver
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.artwork.AnimatedCoverFetchResult
 import com.metrolist.music.artwork.AnimatedCoverVideo
 import com.metrolist.music.artwork.ArtworkVideoPriority
 import com.metrolist.music.artwork.isAnimatedArtworkAllowedOnNetwork
@@ -285,20 +286,42 @@ fun Thumbnail(
         val metadata = mediaMetadata ?: return@LaunchedEffect
         val primaryArtist = metadata.artists.firstOrNull { it.name.isNotBlank() }?.name ?: return@LaunchedEffect
         val service = animatedArtworkService ?: return@LaunchedEffect
-        try {
-            val result =
-                service.fetchAnimatedCover(
-                    title = metadata.title,
-                    artist = primaryArtist,
-                    album = metadata.album?.title,
-                    explicit = if (metadata.explicit) true else null,
-                    resolution = animatedCoverResolution,
-                )
-            animatedCoverUrl = result?.url
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            animatedCoverUrl = null
+        val retryDelaysMs = longArrayOf(3_000L, 8_000L)
+        for (attempt in 0..retryDelaysMs.size) {
+            try {
+                when (
+                    val result =
+                        service.fetchAnimatedCoverWithStatus(
+                            title = metadata.title,
+                            artist = primaryArtist,
+                            album = metadata.album?.title,
+                            explicit = if (metadata.explicit) true else null,
+                            resolution = animatedCoverResolution,
+                        )
+                ) {
+                    is AnimatedCoverFetchResult.Found -> {
+                        animatedCoverUrl = result.cover.url
+                        break
+                    }
+                    AnimatedCoverFetchResult.Missing -> {
+                        animatedCoverUrl = null
+                        break
+                    }
+                    AnimatedCoverFetchResult.Unavailable -> {
+                        animatedCoverUrl = null
+                        if (attempt < retryDelaysMs.size) {
+                            delay(retryDelaysMs[attempt])
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                animatedCoverUrl = null
+                if (attempt < retryDelaysMs.size) {
+                    delay(retryDelaysMs[attempt])
+                }
+            }
         }
     }
     val playerBackground by rememberEnumPreference(

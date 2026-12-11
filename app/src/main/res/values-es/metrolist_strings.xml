@@ -1086,4 +1086,13 @@
     <string name="app_icon_piano_black">Negro piano</string>
     <string name="add_podcast_feed_description">Introduce o pega la URL de un feed RSS o Atom público para suscribirte.</string>
     <string name="podcast_feed_url_invalid">Introduce una URL de feed http:// o https:// válida.</string>
+    <string name="skip_played_podcast_episodes">Omitir episodios reproducidos</string>
+    <string name="skip_played_podcast_episodes_desc">Omitir los episodios ya terminados al reproducir en orden o en aleatorio</string>
+    <string name="podcast_episode_played">Reproducido</string>
+    <string name="podcast_less_than_min_left">Menos de 1 min</string>
+    <string name="podcast_minutes_left">Quedan %1$d min</string>
+    <string name="podcast_hours_left">Queda %1$d h</string>
+    <string name="podcast_hours_minutes_left">Quedan %1$d h %2$d min</string>
+    <string name="mark_as_played">Marcar como reproducido</string>
+    <string name="mark_as_unplayed">Marcar como no reproducido</string>
 </resources>

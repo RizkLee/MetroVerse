@@ -218,7 +218,7 @@ import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.utils.reportException
 import com.metrolist.music.utils.setAppLocale
-import com.metrolist.music.viewmodels.HomeViewModel
+import com.metrolist.music.viewmodels.AccountSettingsViewModel
 import com.metrolist.music.widget.PlaylistWidgetReceiver
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -653,6 +653,8 @@ class MainActivity : ComponentActivity() {
                                         ImageRequest
                                             .Builder(this@MainActivity)
                                             .data(song.thumbnailUrl)
+                                            .size(128, 128)
+                                            .memoryCacheKey("theme_${song.thumbnailUrl}")
                                             .allowHardware(false)
                                             .memoryCachePolicy(CachePolicy.ENABLED)
                                             .diskCachePolicy(CachePolicy.ENABLED)
@@ -739,8 +741,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                val homeViewModel: HomeViewModel = hiltViewModel()
-                val accountImageUrl by homeViewModel.accountImageUrl.collectAsStateWithLifecycle()
+                val accountSettingsViewModel: AccountSettingsViewModel = hiltViewModel()
+                val accountImageUrl by accountSettingsViewModel.accountImageUrl.collectAsStateWithLifecycle()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }
 
@@ -1488,7 +1490,6 @@ class MainActivity : ComponentActivity() {
                         AccountSettingsDialog(
                             onDismiss = {
                                 showAccountDialog = false
-                                homeViewModel.refresh()
                             },
                             latestVersionName = latestVersionName,
                         )

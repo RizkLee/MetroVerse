@@ -36,6 +36,7 @@ import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.deserializeArtistPage
 import com.metrolist.music.db.entities.serializeArtistPage
 import com.metrolist.music.db.entities.toArtistPage
+import com.metrolist.music.utils.ArtistPageDiskCache
 import com.metrolist.music.utils.ContentFilter
 import com.metrolist.music.utils.ContentFilterSnapshot
 import com.metrolist.music.utils.NetworkConnectivityObserver
@@ -48,6 +49,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -223,50 +225,58 @@ class ArtistViewModel @Inject constructor(
 
                 artworkFetchJob =
                     launch {
-                        try {
-                            when (
-                                val result =
-                                    animatedArtworkService.fetchArtistArtwork(
-                                        artist = effectiveName,
-                                        includeImage = includeImage,
-                                        includeVideo = includeVideo,
-                                        videoResolution = prefs.videoResolution,
-                                    )
-                            ) {
-                                is ArtistArtworkFetchResult.Found -> {
-                                    if (lastArtworkRequestKey == requestKey) {
-                                        _appleMusicArtwork.value =
-                                            AppleMusicArtistArtworkState(
-                                                imageUrl = result.artwork.imageUrl,
-                                                videoUrl = result.artwork.videoUrl,
-                                                isImageLookupComplete = true,
-                                            )
+                        var settled = false
+                        for (attempt in 0..1) {
+                            try {
+                                when (
+                                    val result =
+                                        animatedArtworkService.fetchArtistArtwork(
+                                            artist = effectiveName,
+                                            includeImage = includeImage,
+                                            includeVideo = includeVideo,
+                                            videoResolution = prefs.videoResolution,
+                                        )
+                                ) {
+                                    is ArtistArtworkFetchResult.Found -> {
+                                        if (lastArtworkRequestKey == requestKey) {
+                                            _appleMusicArtwork.value =
+                                                AppleMusicArtistArtworkState(
+                                                    imageUrl = result.artwork.imageUrl,
+                                                    videoUrl = result.artwork.videoUrl,
+                                                    isImageLookupComplete = true,
+                                                )
+                                        }
+                                        settled = true
+                                        break
+                                    }
+
+                                    ArtistArtworkFetchResult.Missing -> {
+                                        if (lastArtworkRequestKey == requestKey) {
+                                            _appleMusicArtwork.value =
+                                                AppleMusicArtistArtworkState(isImageLookupComplete = true)
+                                        }
+                                        settled = true
+                                        break
+                                    }
+
+                                    ArtistArtworkFetchResult.Unavailable -> {
+                                        if (attempt == 0) {
+                                            delay(3_000L)
+                                        }
                                     }
                                 }
-
-                                ArtistArtworkFetchResult.Missing -> {
-                                    if (lastArtworkRequestKey == requestKey) {
-                                        _appleMusicArtwork.value =
-                                            AppleMusicArtistArtworkState(isImageLookupComplete = true)
-                                    }
-                                }
-
-                                ArtistArtworkFetchResult.Unavailable -> {
-                                    if (lastArtworkRequestKey == requestKey) {
-                                        lastArtworkRequestKey = null
-                                        _appleMusicArtwork.value =
-                                            _appleMusicArtwork.value.copy(isImageLookupComplete = true)
-                                    }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                if (attempt == 0) {
+                                    delay(3_000L)
                                 }
                             }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            if (lastArtworkRequestKey == requestKey) {
-                                lastArtworkRequestKey = null
-                                _appleMusicArtwork.value =
-                                    _appleMusicArtwork.value.copy(isImageLookupComplete = true)
-                            }
+                        }
+                        if (!settled && lastArtworkRequestKey == requestKey) {
+                            lastArtworkRequestKey = null
+                            _appleMusicArtwork.value =
+                                _appleMusicArtwork.value.copy(isImageLookupComplete = true)
                         }
                     }
             }
@@ -287,7 +297,15 @@ class ArtistViewModel @Inject constructor(
 
     private suspend fun loadCachedPage() {
         try {
-            val cachedJson = database.artist(artistId).firstOrNull()?.artist?.cachedPageJson
+            val diskJson = withContext(Dispatchers.IO) { ArtistPageDiskCache.read(context, artistId) }
+            val legacyJson = if (diskJson == null) {
+                database.artist(artistId).firstOrNull()?.artist?.cachedPageJson?.also { json ->
+                    withContext(Dispatchers.IO) { ArtistPageDiskCache.write(context, artistId, json) }
+                }
+            } else {
+                null
+            }
+            val cachedJson = diskJson ?: legacyJson
             if (cachedJson != null) {
                 val cachedDto = withContext(Dispatchers.IO) { deserializeArtistPage(cachedJson) }
                 val page = cachedDto.toArtistPage()
@@ -381,6 +399,7 @@ class ArtistViewModel @Inject constructor(
                                 isSubscribed = resolvedPage.isSubscribed,
                                 artist = resolvedPage.artist,
                             )
+                            ArtistPageDiskCache.write(context, artistId, cachedJson)
                             val existingArtist = database.artist(artistId).firstOrNull()?.artist
                             if (existingArtist != null) {
                                 database.update(
@@ -388,7 +407,7 @@ class ArtistViewModel @Inject constructor(
                                         name = resolvedPage.artist.title,
                                         channelId = resolvedPage.artist.channelId ?: existingArtist.channelId,
                                         thumbnailUrl = resolvedPage.artist.thumbnail ?: existingArtist.thumbnailUrl,
-                                        cachedPageJson = cachedJson,
+                                        cachedPageJson = null,
                                         lastUpdateTime = java.time.LocalDateTime.now(),
                                     )
                                 )
@@ -400,7 +419,7 @@ class ArtistViewModel @Inject constructor(
                                         name = apiArtist.title,
                                         channelId = apiArtist.channelId,
                                         thumbnailUrl = apiArtist.thumbnail,
-                                        cachedPageJson = cachedJson,
+                                        cachedPageJson = null,
                                     )
                                 )
                             }

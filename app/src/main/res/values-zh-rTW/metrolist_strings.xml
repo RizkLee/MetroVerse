@@ -1022,4 +1022,13 @@
     <string name="app_icon_piano_black">鋼琴黑鍵</string>
     <string name="add_podcast_feed_description">輸入或貼上公開的 RSS 或 Atom 播客訂閱源網址即可訂閱。</string>
     <string name="podcast_feed_url_invalid">請輸入有效的 http:// 或 https:// 訂閱源網址。</string>
+    <string name="skip_played_podcast_episodes">略過已播畢的 Podcast 單集</string>
+    <string name="skip_played_podcast_episodes_desc">依序或隨機播放 Podcast 時自動略過已聽完的單集</string>
+    <string name="podcast_episode_played">已播畢</string>
+    <string name="podcast_less_than_min_left">剩餘不足 1 分鐘</string>
+    <string name="podcast_minutes_left">剩餘 %1$d 分鐘</string>
+    <string name="podcast_hours_left">剩餘 %1$d 小時</string>
+    <string name="podcast_hours_minutes_left">剩餘 %1$d 小時 %2$d 分鐘</string>
+    <string name="mark_as_played">標記為已播畢</string>
+    <string name="mark_as_unplayed">標記為未播放</string>
 </resources>

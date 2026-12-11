@@ -8,6 +8,34 @@ package com.metrolist.music.ui.component.lyrics.words
 import com.metrolist.music.lyrics.WordTimestamp
 
 internal const val MIN_WORD_ANIMATION_DURATION_MS = 100L
+internal const val APPLE_LYRICS_FADE_OUT_MS = 180
+internal const val APPLE_LYRICS_SIMPLE_FADE_OUT_MS = 160
+internal const val APPLE_LYRICS_RELEASE_SETTLE_MS = 320
+
+internal fun computeAppleFinishSweepDurationMs(
+    currentX: Float,
+    lineEndX: Float,
+): Int {
+    if (lineEndX <= 0f || currentX < 1f || currentX >= lineEndX - 2f) return 0
+    return (((lineEndX - currentX) / lineEndX) * 140f).toInt().coerceIn(35, 110)
+}
+
+internal fun resolveWordTimedLineEndMs(
+    wordEndMs: Long?,
+    nextMainStartMs: Long?,
+): Long = wordEndMs ?: nextMainStartMs ?: Long.MAX_VALUE
+
+internal fun computeAppleGlowRetention(
+    isActiveLine: Boolean,
+    showActiveWipe: Boolean,
+    colorState: Float,
+    simpleState: Float,
+): Float =
+    when {
+        isActiveLine -> 1f
+        showActiveWipe -> (1f - colorState).coerceIn(0f, 1f)
+        else -> simpleState.coerceIn(0f, 1f)
+    }
 
 internal fun lyricsWordAnimationDurationMs(durationMs: Long): Long = durationMs.coerceAtLeast(MIN_WORD_ANIMATION_DURATION_MS)
 

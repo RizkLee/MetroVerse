@@ -62,7 +62,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.toArgb
 import androidx.palette.graphics.Palette
-import coil3.ImageLoader
+import coil3.imageLoader
 import coil3.request.allowHardware
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
@@ -227,8 +227,12 @@ private fun LyricsImageCardContent(
         LaunchedEffect(mediaMetadata.thumbnailUrl) {
             withContext(Dispatchers.IO) {
                 try {
-                    val loader = ImageLoader(context)
-                    val req = ImageRequest.Builder(context).data(mediaMetadata.thumbnailUrl).allowHardware(false).build()
+                    val loader = context.imageLoader
+                    val req = ImageRequest.Builder(context)
+                        .data(mediaMetadata.thumbnailUrl)
+                        .size(128, 128)
+                        .allowHardware(false)
+                        .build()
                     val result = loader.execute(req)
                     val bmp = result.image?.toBitmap()
                     if (bmp != null) {

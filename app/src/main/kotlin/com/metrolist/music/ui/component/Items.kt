@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -293,6 +294,7 @@ inline fun ListItem(
     modifier: Modifier = Modifier,
     title: String,
     noinline subtitle: (@Composable RowScope.() -> Unit)? = null,
+    noinline extraSubtitleContent: (@Composable ColumnScope.() -> Unit)? = null,
     thumbnailContent: @Composable () -> Unit,
     trailingContent: @Composable RowScope.() -> Unit = {},
     isSelected: Boolean? = false,
@@ -300,6 +302,7 @@ inline fun ListItem(
     isAvailable: Boolean = true,
     itemHeight: Dp = ListItemHeight,
     titleMaxLines: Int = 1,
+    titleColor: Color = Color.Unspecified,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -355,12 +358,13 @@ inline fun ListItem(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 6.dp)
+                .padding(horizontal = 6.dp, vertical = 4.dp)
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
+                color = titleColor,
                 maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis
             )
@@ -369,6 +373,10 @@ inline fun ListItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     subtitle()
                 }
+            }
+
+            if (extraSubtitleContent != null) {
+                extraSubtitleContent()
             }
         }
 
@@ -382,6 +390,8 @@ fun ListItem(
     title: String,
     subtitle: AnnotatedString?,
     badges: @Composable RowScope.() -> Unit = {},
+    extraSubtitleContent: (@Composable ColumnScope.() -> Unit)? = null,
+    titleColor: Color = Color.Unspecified,
     thumbnailContent: @Composable () -> Unit,
     trailingContent: @Composable RowScope.() -> Unit = {},
     isSelected: Boolean? = false,
@@ -402,6 +412,8 @@ fun ListItem(
             )
         }
     },
+    extraSubtitleContent = extraSubtitleContent,
+    titleColor = titleColor,
     thumbnailContent = thumbnailContent,
     trailingContent = trailingContent,
     modifier = modifier,
@@ -417,6 +429,8 @@ fun ListItem(
     title: String,
     subtitle: String?,
     badges: @Composable RowScope.() -> Unit = {},
+    extraSubtitleContent: (@Composable ColumnScope.() -> Unit)? = null,
+    titleColor: Color = Color.Unspecified,
     thumbnailContent: @Composable () -> Unit,
     trailingContent: @Composable RowScope.() -> Unit = {},
     isSelected: Boolean? = false,
@@ -438,6 +452,8 @@ fun ListItem(
             )
         }
     },
+    extraSubtitleContent = extraSubtitleContent,
+    titleColor = titleColor,
     thumbnailContent = thumbnailContent,
     trailingContent = trailingContent,
     modifier = modifier,
@@ -539,6 +555,9 @@ fun SongListItem(
     showInLibraryIcon: Boolean = false,
     showDownloadIcon: Boolean = true,
     subtitleOverride: String? = null,
+    customSubtitleContent: (@Composable RowScope.() -> Unit)? = null,
+    extraSubtitleContent: (@Composable ColumnScope.() -> Unit)? = null,
+    titleColor: Color = Color.Unspecified,
     badges: @Composable RowScope.() -> Unit = {
         if (showLikedIcon && song.song.liked) {
             Icon.Favorite()
@@ -571,7 +590,9 @@ fun SongListItem(
              title = song.song.title,
              subtitle = {
                   badges()
-                  if (subtitleOverride == null) {
+                  if (customSubtitleContent != null) {
+                      customSubtitleContent()
+                  } else if (subtitleOverride == null) {
                       Text(
                           text = joinByBullet(
                               song.orderedArtists.joinToArtistString(" ${stringResource(R.string.and)} ") { it.name },
@@ -592,6 +613,7 @@ fun SongListItem(
                      )
                  }
              },
+             extraSubtitleContent = extraSubtitleContent,
              thumbnailContent = {
                  ItemThumbnail(
                      thumbnailUrl = song.song.thumbnailUrl?.resize(200, 200),
@@ -610,6 +632,7 @@ fun SongListItem(
              isActive = isActive,
              itemHeight = itemHeight,
              titleMaxLines = titleMaxLines,
+             titleColor = titleColor,
          )
      }
 
@@ -1173,6 +1196,9 @@ fun YouTubeListItem(
     isActive: Boolean = false,
     isPlaying: Boolean = false,
     isSwipeable: Boolean = true,
+    customSubtitleContent: (@Composable RowScope.() -> Unit)? = null,
+    extraSubtitleContent: (@Composable ColumnScope.() -> Unit)? = null,
+    titleColor: Color = Color.Unspecified,
     trailingContent: @Composable RowScope.() -> Unit = {},
     badges: @Composable RowScope.() -> Unit = {
         val database = LocalDatabase.current
@@ -1201,32 +1227,61 @@ fun YouTubeListItem(
     val swipeEnabled by rememberPreference(SwipeToSongKey, defaultValue = false)
 
     val content: @Composable () -> Unit = {
-        ListItem(
-            title = item.title,
-            subtitle = when (item) {
-                is SongItem -> joinByBullet(item.artists.joinToArtistString(" ${stringResource(R.string.and)} ") { it.name }, makeTimeString(item.duration?.times(1000L)))
-                is AlbumItem -> joinByBullet(item.artists?.joinToArtistString(" ${stringResource(R.string.and)} ") { it.name }, item.year?.toString())
-                is ArtistItem -> null
-                is PlaylistItem -> joinByBullet(item.author?.name, item.songCountText)
-                is PodcastItem -> joinByBullet(item.author?.name, item.episodeCountText)
-                is EpisodeItem -> joinByBullet(item.author?.name, makeTimeString(item.duration?.times(1000L)))
-            },
-            badges = badges,
-            thumbnailContent = {
-                ItemThumbnail(
-                    thumbnailUrl = item.thumbnail,
-                    albumIndex = albumIndex,
-                    isSelected = isSelected,
-                    isActive = isActive,
-                    isPlaying = isPlaying,
-                    shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
-                    modifier = Modifier.size(ListThumbnailSize)
-                )
-            },
-            trailingContent = trailingContent,
-            modifier = modifier,
-            isActive = isActive
-        )
+        if (customSubtitleContent != null) {
+            ListItem(
+                title = item.title,
+                subtitle = {
+                    badges()
+                    customSubtitleContent()
+                },
+                extraSubtitleContent = extraSubtitleContent,
+                thumbnailContent = {
+                    ItemThumbnail(
+                        thumbnailUrl = item.thumbnail,
+                        albumIndex = albumIndex,
+                        isSelected = isSelected,
+                        isActive = isActive,
+                        isPlaying = isPlaying,
+                        shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
+                        modifier = Modifier.size(ListThumbnailSize)
+                    )
+                },
+                trailingContent = trailingContent,
+                modifier = modifier,
+                isSelected = isSelected,
+                isActive = isActive,
+                titleColor = titleColor,
+            )
+        } else {
+            ListItem(
+                title = item.title,
+                subtitle = when (item) {
+                    is SongItem -> joinByBullet(item.artists.joinToArtistString(" ${stringResource(R.string.and)} ") { it.name }, makeTimeString(item.duration?.times(1000L)))
+                    is AlbumItem -> joinByBullet(item.artists?.joinToArtistString(" ${stringResource(R.string.and)} ") { it.name }, item.year?.toString())
+                    is ArtistItem -> null
+                    is PlaylistItem -> joinByBullet(item.author?.name, item.songCountText)
+                    is PodcastItem -> joinByBullet(item.author?.name, item.episodeCountText)
+                    is EpisodeItem -> joinByBullet(item.author?.name, makeTimeString(item.duration?.times(1000L)))
+                },
+                badges = badges,
+                extraSubtitleContent = extraSubtitleContent,
+                thumbnailContent = {
+                    ItemThumbnail(
+                        thumbnailUrl = item.thumbnail,
+                        albumIndex = albumIndex,
+                        isSelected = isSelected,
+                        isActive = isActive,
+                        isPlaying = isPlaying,
+                        shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
+                        modifier = Modifier.size(ListThumbnailSize)
+                    )
+                },
+                trailingContent = trailingContent,
+                modifier = modifier,
+                isActive = isActive,
+                titleColor = titleColor,
+            )
+        }
     }
 
     if (item is SongItem && isSwipeable && swipeEnabled) {

@@ -982,4 +982,13 @@
     <string name="app_icon_piano_black">피아노 블랙</string>
     <string name="add_podcast_feed_description">구독할 공개 RSS 또는 Atom 팟캐스트 피드 URL을 입력하거나 붙여넣으세요.</string>
     <string name="podcast_feed_url_invalid">유효한 http:// 또는 https:// 피드 URL을 입력하세요.</string>
+    <string name="skip_played_podcast_episodes">재생 완료한 에피소드 건너뛰기</string>
+    <string name="skip_played_podcast_episodes_desc">순차 재생 또는 셔플 재생 시 이미 끝까지 들은 에피소드를 건너뜁니다</string>
+    <string name="podcast_episode_played">재생 완료</string>
+    <string name="podcast_less_than_min_left">1분 미만 남음</string>
+    <string name="podcast_minutes_left">%1$d분 남음</string>
+    <string name="podcast_hours_left">%1$d시간 남음</string>
+    <string name="podcast_hours_minutes_left">%1$d시간 %2$d분 남음</string>
+    <string name="mark_as_played">재생 완료로 표시</string>
+    <string name="mark_as_unplayed">미재생으로 표시</string>
 </resources>

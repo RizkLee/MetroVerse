@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.EpisodeItem
 import com.metrolist.innertube.models.PodcastItem
+import com.metrolist.music.db.EpisodePlaybackStateRow
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.utils.SyncUtils
@@ -15,9 +16,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -39,6 +42,16 @@ class OnlinePodcastViewModel @Inject constructor(
     val libraryPodcast = podcast.flatMapLatest { p ->
         p?.let { database.podcast(it.id) } ?: flowOf(null)
     }.stateIn(viewModelScope, SharingStarted.Lazily, null)
+
+    val episodePlaybackStates: StateFlow<Map<String, EpisodePlaybackStateRow>> =
+        episodes.flatMapLatest { list ->
+            val ids = list.map { it.id }.distinct()
+            if (ids.isEmpty()) {
+                flowOf(emptyMap())
+            } else {
+                database.episodePlaybackStates(ids).map { rows -> rows.associateBy { it.id } }
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading = _isLoading.asStateFlow()

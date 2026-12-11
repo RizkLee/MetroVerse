@@ -22,6 +22,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -182,11 +183,19 @@ class SongwritersRepository internal constructor(
             return existing.await()
         }
 
+        var shouldCacheEmpty = false
         return try {
             val resolved =
                 withContext(Dispatchers.IO) {
+                    var ytAttempt = fetchYouTubeSongwriters(videoId)
+                    if (ytAttempt.isFailure) {
+                        Timber.tag("Songwriters").d(ytAttempt.exceptionOrNull(), "YouTube MPTC songwriters lookup failed for $videoId; retrying once")
+                        delay(2_500L)
+                        ytAttempt = fetchYouTubeSongwriters(videoId)
+                    }
+                    val ytFailed = ytAttempt.isFailure
                     val ytResult =
-                        fetchYouTubeSongwriters(videoId)
+                        ytAttempt
                             .onFailure { e ->
                                 Timber.tag("Songwriters").d(e, "YouTube MPTC songwriters lookup failed for $videoId")
                             }.getOrDefault(emptyList())
@@ -194,25 +203,32 @@ class SongwritersRepository internal constructor(
                             .filter(String::isNotEmpty)
                             .distinct()
                     if (ytResult.isNotEmpty()) {
+                        shouldCacheEmpty = false
                         ytResult
                     } else if (metadata != null && isBetterLyricsEnabled()) {
-                        runCatching { fetchBetterLyricsSongwriters(metadata) }
-                            .onFailure { e ->
-                                if (e is CancellationException) throw e
-                                Timber.tag("Songwriters").d(e, "BetterLyrics songwriters fallback failed for $videoId")
-                            }.getOrDefault(emptyList())
-                            .map(String::trim)
-                            .filter(String::isNotEmpty)
-                            .distinct()
+                        val blResult =
+                            runCatching { fetchBetterLyricsSongwriters(metadata) }
+                                .onFailure { e ->
+                                    if (e is CancellationException) throw e
+                                    Timber.tag("Songwriters").d(e, "BetterLyrics songwriters fallback failed for $videoId")
+                                }.getOrDefault(emptyList())
+                                .map(String::trim)
+                                .filter(String::isNotEmpty)
+                                .distinct()
+                        shouldCacheEmpty = !ytFailed
+                        blResult
                     } else {
+                        shouldCacheEmpty = !ytFailed
                         emptyList()
                     }
                 }
             if (resolved.isNotEmpty()) {
                 ProviderSongwritersCache.put(context, videoId, resolved)
             }
-            synchronized(cacheLock) {
-                sessionCache.put(sessionKey, resolved)
+            if (resolved.isNotEmpty() || shouldCacheEmpty) {
+                synchronized(cacheLock) {
+                    sessionCache.put(sessionKey, resolved)
+                }
             }
             newDeferred.complete(resolved)
             resolved

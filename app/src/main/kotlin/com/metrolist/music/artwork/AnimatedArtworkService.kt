@@ -10,6 +10,7 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.music.constants.AnimatedCoverResolution
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +92,7 @@ class AnimatedArtworkService internal constructor(
 
     private val coverCacheFile = File(cacheDir, "covers.json")
     private val artistCacheFile = File(cacheDir, "artists_v3.json")
+    private val tokenCacheFile = File(cacheDir, "dev_token.json")
     private val cache = mutableMapOf<String, CacheEntry>()
     private val artistCache = mutableMapOf<String, ArtistCacheEntry>()
     private val cacheMutex = Mutex()
@@ -100,6 +102,7 @@ class AnimatedArtworkService internal constructor(
     private var artistSaveJob: Job? = null
     private var cacheGeneration = 0L
     private var tokenCache: TokenCache? = null
+    private var tokenInFlight: CompletableDeferred<String?>? = null
 
     private val json =
         Json {
@@ -111,6 +114,7 @@ class AnimatedArtworkService internal constructor(
 
     private val cacheLoadJob =
         scope.launch {
+            loadTokenFromDisk()
             loadCacheFromDisk()
             loadArtistCacheFromDisk()
         }
@@ -118,6 +122,7 @@ class AnimatedArtworkService internal constructor(
     internal fun dispose() {
         saveJob?.cancel()
         artistSaveJob?.cancel()
+        tokenInFlight?.cancel()
     }
 
     suspend fun fetchArtistArtwork(
@@ -231,7 +236,24 @@ class AnimatedArtworkService internal constructor(
         album: String? = null,
         explicit: Boolean? = null,
         resolution: AnimatedCoverResolution = AnimatedCoverResolution.MEDIUM_720,
-    ): AnimatedCoverResult? {
+    ): AnimatedCoverResult? =
+        (
+            fetchAnimatedCoverWithStatus(
+                title = title,
+                artist = artist,
+                album = album,
+                explicit = explicit,
+                resolution = resolution,
+            ) as? AnimatedCoverFetchResult.Found
+        )?.cover
+
+    suspend fun fetchAnimatedCoverWithStatus(
+        title: String,
+        artist: String,
+        album: String? = null,
+        explicit: Boolean? = null,
+        resolution: AnimatedCoverResolution = AnimatedCoverResolution.MEDIUM_720,
+    ): AnimatedCoverFetchResult {
         if (
             title.isBlank() ||
             artist.isBlank() ||
@@ -239,7 +261,7 @@ class AnimatedArtworkService internal constructor(
             artist.length > MAX_METADATA_CHARS ||
             (album?.length ?: 0) > MAX_METADATA_CHARS
         ) {
-            return null
+            return AnimatedCoverFetchResult.Missing
         }
 
         cacheLoadJob.join()
@@ -262,12 +284,14 @@ class AnimatedArtworkService internal constructor(
                         val url = entry.url
                         if (url != null && urlTrustCheck(url)) {
                             Timber.tag(TAG).d("Animated artwork cache hit")
-                            return AnimatedCoverResult(url = url, tallUrl = entry.tallUrl?.takeIf(urlTrustCheck))
+                            return AnimatedCoverFetchResult.Found(
+                                AnimatedCoverResult(url = url, tallUrl = entry.tallUrl?.takeIf(urlTrustCheck)),
+                            )
                         }
                         if (url != null) {
                             Timber.tag(TAG).w("Refusing to serve untrusted cached animated artwork URL")
                         }
-                        return null
+                        return AnimatedCoverFetchResult.Missing
                     }
                 }
                 cacheGeneration
@@ -287,15 +311,17 @@ class AnimatedArtworkService internal constructor(
             Timber.tag(TAG).d("Cover lookup '$title' by '$artist' (album=$album) collections=$collectionIds netErr=${collectionResolution.hadNetworkFailure}")
             if (collectionIds.isEmpty()) {
                 Timber.tag(TAG).d("No animated artwork collection ID for $title")
-                if (!collectionResolution.hadNetworkFailure) {
+                if (collectionResolution.hadNetworkFailure) {
+                    AnimatedCoverFetchResult.Unavailable
+                } else {
                     cacheResult(null)
+                    AnimatedCoverFetchResult.Missing
                 }
-                null
             } else {
                 val token = withContext(Dispatchers.IO) { getDevToken(country) }
                 if (token == null) {
                     Timber.tag(TAG).w("Cannot get Apple Music dev token")
-                    null
+                    AnimatedCoverFetchResult.Unavailable
                 } else {
                     var resolved: AnimatedCoverResult? = null
                     var candidateNetworkFailure = collectionResolution.hadNetworkFailure
@@ -334,10 +360,14 @@ class AnimatedArtworkService internal constructor(
                             break
                         }
                     }
-                    if (resolved == null && !candidateNetworkFailure) {
-                        cacheResult(null)
+                    when {
+                        resolved != null -> AnimatedCoverFetchResult.Found(resolved)
+                        candidateNetworkFailure -> AnimatedCoverFetchResult.Unavailable
+                        else -> {
+                            cacheResult(null)
+                            AnimatedCoverFetchResult.Missing
+                        }
                     }
-                    resolved
                 }
             }
         } catch (e: CancellationException) {
@@ -345,7 +375,7 @@ class AnimatedArtworkService internal constructor(
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             Timber.tag(TAG).w("Animated artwork fetch failed (${e::class.simpleName})")
-            null
+            AnimatedCoverFetchResult.Unavailable
         }
     }
 
@@ -364,8 +394,54 @@ class AnimatedArtworkService internal constructor(
         withContext(Dispatchers.IO) {
             runCatching { coverCacheFile.delete() }
             runCatching { artistCacheFile.delete() }
+            runCatching { tokenCacheFile.delete() }
         }
         Timber.tag(TAG).d("Animated artwork metadata caches cleared")
+    }
+
+    private suspend fun loadTokenFromDisk() {
+        runCatching {
+            if (!tokenCacheFile.isFile) return
+            val raw = tokenCacheFile.readText()
+            if (raw.isBlank()) return
+            val decoded = json.decodeFromString(TokenCache.serializer(), raw)
+            if (decoded.token.isNotBlank() && decoded.expiresAt - timeSecondsProvider() > 300) {
+                tokenMutex.withLock {
+                    if (tokenCache == null) {
+                        tokenCache = decoded
+                    }
+                }
+            }
+        }.onFailure {
+            Timber.tag(TAG).w("Failed to load Apple Music dev token cache (${it::class.simpleName})")
+        }
+    }
+
+    private suspend fun saveTokenToDisk(token: TokenCache) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                writeAtomic(tokenCacheFile, json.encodeToString(TokenCache.serializer(), token))
+            }.onFailure {
+                Timber.tag(TAG).w("Failed to persist Apple Music dev token (${it::class.simpleName})")
+            }
+        }
+    }
+
+    private suspend fun invalidateDevToken(failedToken: String? = null) {
+        val cleared =
+            tokenMutex.withLock {
+                if (failedToken == null || tokenCache?.token == failedToken) {
+                    tokenCache = null
+                    true
+                } else {
+                    false
+                }
+            }
+        if (cleared) {
+            withContext(Dispatchers.IO) {
+                runCatching { tokenCacheFile.delete() }
+            }
+        }
     }
 
     private fun loadCacheFromDisk() {
@@ -909,12 +985,50 @@ class AnimatedArtworkService internal constructor(
 
     private suspend fun getDevToken(country: String): String? {
         val storefront = country.lowercase().takeIf(String::isNotBlank) ?: return null
+        cacheLoadJob.join()
         val now = timeSecondsProvider()
-        tokenMutex.withLock {
-            tokenCache?.let { if (it.expiresAt - now > 300) return it.token }
-        }
+        val (deferred, isLeader) =
+            tokenMutex.withLock {
+                tokenCache?.let { if (it.expiresAt - now > 300) return it.token }
+                val active = tokenInFlight
+                if (active != null && !active.isCompleted) {
+                    active to false
+                } else {
+                    CompletableDeferred<String?>().also { tokenInFlight = it } to true
+                }
+            }
+        if (!isLeader) return deferred.await()
 
-        return try {
+        scope.launch {
+            try {
+                val fetched =
+                    fetchDevTokenFromStorefront(storefront)
+                        ?: if (storefront != "us") fetchDevTokenFromStorefront("us") else null
+                if (fetched != null) {
+                    tokenMutex.withLock { tokenCache = fetched }
+                    saveTokenToDisk(fetched)
+                }
+                deferred.complete(fetched?.token)
+            } catch (e: CancellationException) {
+                deferred.complete(null)
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG).w("Failed to get Apple Music dev token (${e::class.simpleName})")
+                deferred.complete(null)
+            } finally {
+                tokenMutex.withLock {
+                    if (tokenInFlight === deferred) {
+                        tokenInFlight = null
+                    }
+                }
+            }
+        }
+        return deferred.await()
+    }
+
+    private suspend fun fetchDevTokenFromStorefront(storefront: String): TokenCache? =
+        try {
+            val now = timeSecondsProvider()
             val browseRequest =
                 Request.Builder()
                     .url("${endpoints.appleMusicWebBaseUrl}/$storefront/browse")
@@ -936,28 +1050,21 @@ class AnimatedArtworkService internal constructor(
             val jsResponse = withTimeout(15_000L) { httpClientProvider().executeTextLimited(jsRequest, MAX_SCRIPT_RESPONSE_BYTES) }
             val js = jsResponse.body.takeIf { jsResponse.isSuccessful } ?: return null
 
-            val token =
-                jwtRegex
-                    .findAll(js)
-                    .mapNotNull { match ->
-                        val payloadSegment = match.value.split('.').getOrNull(1) ?: return@mapNotNull null
-                        val payloadText = decodeBase64Url(payloadSegment) ?: return@mapNotNull null
-                        val payload = runCatching { json.decodeFromString(TokenPayload.serializer(), payloadText) }.getOrNull() ?: return@mapNotNull null
-                        val expiry = payload.exp?.takeIf { it > now + 300 } ?: return@mapNotNull null
-                        match.value.takeIf { payload.iss == "AMPWebPlay" }?.let { TokenCache(it, expiry) }
-                    }.maxByOrNull { it.expiresAt }
-                    ?: return null
-
-            tokenMutex.withLock { tokenCache = token }
-            token.token
+            jwtRegex
+                .findAll(js)
+                .mapNotNull { match ->
+                    val payloadSegment = match.value.split('.').getOrNull(1) ?: return@mapNotNull null
+                    val payloadText = decodeBase64Url(payloadSegment) ?: return@mapNotNull null
+                    val payload = runCatching { json.decodeFromString(TokenPayload.serializer(), payloadText) }.getOrNull() ?: return@mapNotNull null
+                    val expiry = payload.exp?.takeIf { it > now + 300 } ?: return@mapNotNull null
+                    match.value.takeIf { payload.iss == "AMPWebPlay" }?.let { TokenCache(it, expiry) }
+                }.maxByOrNull { it.expiresAt }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            currentCoroutineContext().ensureActive()
-            Timber.tag(TAG).w("Failed to get Apple Music dev token (${e::class.simpleName})")
+            Timber.tag(TAG).w("Apple Music token storefront '$storefront' failed (${e::class.simpleName})")
             null
         }
-    }
 
     private fun decodeBase64Url(input: String): String? =
         runCatching {
@@ -973,6 +1080,7 @@ class AnimatedArtworkService internal constructor(
         includeImage: Boolean,
         includeVideo: Boolean,
         videoResolution: AnimatedCoverResolution,
+        allowTokenRetry: Boolean = true,
     ): ArtistArtworkResult? {
         val urlBuilder =
             "${endpoints.ampApiBaseUrl}/v1/catalog/$country/artists/$artistId"
@@ -998,7 +1106,20 @@ class AnimatedArtworkService internal constructor(
                 .build()
         val response = withTimeout(15_000L) { httpClientProvider().executeTextLimited(request, MAX_JSON_RESPONSE_BYTES) }
         if (response.code == 401) {
-            tokenMutex.withLock { tokenCache = null }
+            invalidateDevToken(token)
+            if (allowTokenRetry) {
+                val freshToken = getDevToken(country) ?: throw ArtistArtworkFetchException("Artist assets HTTP 401")
+                return fetchArtistAssets(
+                    artistId = artistId,
+                    token = freshToken,
+                    country = country,
+                    language = language,
+                    includeImage = includeImage,
+                    includeVideo = includeVideo,
+                    videoResolution = videoResolution,
+                    allowTokenRetry = false,
+                )
+            }
         }
         if (!response.isSuccessful) throw ArtistArtworkFetchException("Artist assets HTTP ${response.code}")
         val body = response.body ?: throw ArtistArtworkFetchException("Artist assets body unavailable")
@@ -1052,6 +1173,7 @@ class AnimatedArtworkService internal constructor(
         token: String,
         country: String,
         language: String?,
+        allowTokenRetry: Boolean = true,
     ): MotionVideoFetchResult {
         val url =
             "${endpoints.ampApiBaseUrl}/v1/catalog/$country/albums/$collectionId"
@@ -1090,8 +1212,20 @@ class AnimatedArtworkService internal constructor(
                     .build()
             val response = withTimeout(15_000L) { httpClientProvider().executeTextLimited(request, MAX_JSON_RESPONSE_BYTES) }
             if (response.code == 401) {
-                tokenMutex.withLock { tokenCache = null }
+                invalidateDevToken(token)
                 Timber.tag(TAG).w("AMP API 401 - token rejected")
+                if (allowTokenRetry) {
+                    val freshToken = getDevToken(country)
+                    if (freshToken != null) {
+                        return fetchMotionVideo(
+                            collectionId = collectionId,
+                            token = freshToken,
+                            country = country,
+                            language = language,
+                            allowTokenRetry = false,
+                        )
+                    }
+                }
             }
             if (!response.isSuccessful) {
                 Timber.tag(TAG).w("AMP API returned ${response.code}")
@@ -1224,7 +1358,8 @@ class AnimatedArtworkService internal constructor(
         val body: String?,
     )
 
-    private class TokenCache(
+    @Serializable
+    private data class TokenCache(
         val token: String,
         val expiresAt: Long,
     )
@@ -1279,6 +1414,16 @@ data class AnimatedCoverResult(
     val url: String,
     val tallUrl: String? = null,
 )
+
+sealed interface AnimatedCoverFetchResult {
+    data class Found(
+        val cover: AnimatedCoverResult,
+    ) : AnimatedCoverFetchResult
+
+    data object Missing : AnimatedCoverFetchResult
+
+    data object Unavailable : AnimatedCoverFetchResult
+}
 
 data class ArtistArtworkResult(
     val imageUrl: String?,

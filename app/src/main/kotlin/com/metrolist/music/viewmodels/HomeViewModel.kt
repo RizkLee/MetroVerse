@@ -316,7 +316,7 @@ class HomeViewModel @Inject constructor(
                 val forgotten = contentFilter.filterSongs(database.forgottenFavorites().first()).take(8)
 
                 // Get similar songs from YouTube based on recent listening
-                val recentSong = database.events().first().firstOrNull()?.song
+                val recentSong = database.latestEvent().first()?.song
                 val ytSimilarSongs = mutableListOf<Song>()
 
                 if (recentSong != null) {
@@ -344,7 +344,7 @@ class HomeViewModel @Inject constructor(
                 quickPicks.value = combined.ifEmpty { relatedSongs.shuffled().take(20) }
             }
             QuickPicks.LAST_LISTEN -> {
-                val song = database.events().first().firstOrNull()?.song
+                val song = database.latestEvent().first()?.song
                 if (song != null && database.hasRelatedSongs(song.id)) {
                     quickPicks.value = contentFilter.filterSongs(database.getRelatedSongs(song.id).first()).shuffled().take(20)
                 }

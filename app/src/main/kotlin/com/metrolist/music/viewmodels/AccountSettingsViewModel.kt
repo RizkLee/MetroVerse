@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.metrolist.innertube.YouTube
 import com.metrolist.music.App
 import com.metrolist.music.constants.AccountChannelHandleKey
 import com.metrolist.music.constants.AccountEmailKey
@@ -19,9 +20,17 @@ import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.constants.VisitorDataKey
 import com.metrolist.music.utils.SecureCredentialStore
 import com.metrolist.music.utils.SyncUtils
+import com.metrolist.music.utils.dataStore
+import com.metrolist.music.utils.reportException
 import com.metrolist.music.utils.safeDataStoreEdit
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -29,8 +38,43 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AccountSettingsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val syncUtils: SyncUtils,
 ) : ViewModel() {
+    private val _accountName = MutableStateFlow("Guest")
+    val accountName: StateFlow<String> = _accountName.asStateFlow()
+
+    private val _accountImageUrl = MutableStateFlow<String?>(null)
+    val accountImageUrl: StateFlow<String?> = _accountImageUrl.asStateFlow()
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                context.dataStore.data.first()[AccountNameKey]
+            }.getOrNull()?.takeIf { it.isNotBlank() }?.let { cachedName ->
+                _accountName.value = cachedName
+            }
+            SecureCredentialStore.awaitMigrated(context)
+            SecureCredentialStore.flow(context, InnerTubeCookieKey)
+                .distinctUntilChanged()
+                .collect { cookie ->
+                    if (cookie.isNullOrBlank()) {
+                        _accountName.value = "Guest"
+                        _accountImageUrl.value = null
+                        return@collect
+                    }
+                    if (YouTube.cookie != cookie) {
+                        YouTube.cookie = cookie
+                    }
+                    YouTube.accountInfo().onSuccess { info ->
+                        _accountName.value = info.name
+                        _accountImageUrl.value = info.thumbnailUrl
+                    }.onFailure {
+                        reportException(it)
+                    }
+                }
+        }
+    }
 
     /**
      * Logout user and clear all synced content to prevent data mixing between accounts
