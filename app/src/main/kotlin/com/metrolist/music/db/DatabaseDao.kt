@@ -82,6 +82,11 @@ data class EpisodePlaybackStateRow(
     val playbackPosition: Long?,
 )
 
+data class PlaylistSongMembership(
+    val playlistId: String,
+    val songId: String,
+)
+
 @Dao
 interface DatabaseDao {
     @Query("SELECT * FROM song WHERE id = :songId LIMIT 1")
@@ -1182,10 +1187,47 @@ interface DatabaseDao {
     ): Int
 
     @Query("SELECT songId from playlist_song_map WHERE playlistId = :playlistId AND songId IN (:songIds)")
-    fun playlistDuplicates(
+    fun playlistDuplicatesChunk(
         playlistId: String,
         songIds: List<String>,
     ): List<String>
+
+    @Transaction
+    fun playlistDuplicates(
+        playlistId: String,
+        songIds: List<String>,
+    ): List<String> {
+        val distinctSongs = songIds.distinct()
+        if (distinctSongs.isEmpty()) return emptyList()
+        return distinctSongs.chunked(900).flatMap { chunk ->
+            playlistDuplicatesChunk(playlistId, chunk)
+        }.distinct()
+    }
+
+    @Query("SELECT DISTINCT playlistId, songId FROM playlist_song_map WHERE playlistId IN (:playlistIds) AND songId IN (:songIds)")
+    fun playlistSongMembershipChunk(
+        playlistIds: List<String>,
+        songIds: List<String>,
+    ): List<PlaylistSongMembership>
+
+    @Transaction
+    fun playlistsContainingAnySong(
+        playlistIds: List<String>,
+        songIds: List<String>,
+    ): Set<String> {
+        val distinctPlaylists = playlistIds.distinct()
+        val distinctSongs = songIds.distinct()
+        if (distinctPlaylists.isEmpty() || distinctSongs.isEmpty()) return emptySet()
+        val result = hashSetOf<String>()
+        distinctPlaylists.chunked(450).forEach { playlistChunk ->
+            distinctSongs.chunked(450).forEach { songChunk ->
+                playlistSongMembershipChunk(playlistChunk, songChunk).forEach { row ->
+                    result.add(row.playlistId)
+                }
+            }
+        }
+        return result
+    }
 
     @Query("UPDATE playlist SET lastUpdateTime = :now WHERE id = :playlistId")
     fun updatePlaylistLastUpdated(

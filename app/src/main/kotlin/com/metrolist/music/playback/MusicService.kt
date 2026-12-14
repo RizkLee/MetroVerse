@@ -7,6 +7,7 @@
 
 package com.metrolist.music.playback
 
+import android.annotation.SuppressLint
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
@@ -27,11 +28,13 @@ import android.media.audiofx.AudioEffect
 import com.metrolist.music.playback.audio.VolumeNormalizationAudioProcessor
 import com.metrolist.music.utils.safeDataStoreEdit
 import android.net.ConnectivityManager
+import android.net.wifi.WifiManager
 import android.os.Binder
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -400,7 +403,7 @@ class MusicService :
     private lateinit var connectivityManager: ConnectivityManager
     lateinit var connectivityObserver: NetworkConnectivityObserver
     val waitingForNetworkConnection = MutableStateFlow(false)
-    private val isNetworkConnected = MutableStateFlow(false)
+    val isNetworkConnected = MutableStateFlow(false)
     val currentStreamClient = MutableStateFlow<String?>(null)
 
     private lateinit var audioQuality: com.metrolist.music.constants.AudioQuality
@@ -637,6 +640,9 @@ class MusicService :
 
     var castConnectionHandler: CastConnectionHandler? = null
         private set
+    private var castWakeLock: PowerManager.WakeLock? = null
+    private var castWifiLock: WifiManager.WifiLock? = null
+    private var castWakeLockJob: Job? = null
 
     private val screenStateReceiver =
         object : BroadcastReceiver() {
@@ -664,23 +670,46 @@ class MusicService :
             }
         }
 
+    @Volatile
+    private var cachedResumeOnBluetoothConnect: Boolean = false
+    private val connectedAudioOutputs = mutableSetOf<Int>()
+
     private val audioDeviceCallback =
         object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
                 super.onAudioDevicesAdded(addedDevices)
-                val hasBluetooth =
-                    addedDevices?.any {
-                        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-                            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                    } == true
+                val newBluetoothOutputs =
+                    addedDevices
+                        .orEmpty()
+                        .filter { it.isSink && connectedAudioOutputs.add(it.id) }
+                        .filter { isBluetoothAudioOutputType(it.type) }
 
-                if (hasBluetooth) {
-                    if (dataStore.get(ResumeOnBluetoothConnectKey, false)) {
-                        if (player.playbackState == Player.STATE_READY && !player.isPlaying) {
-                            player.play()
-                        }
-                    }
+                if (newBluetoothOutputs.isEmpty()) return
+                val isListenTogetherGuestLocked =
+                    ::listenTogetherManager.isInitialized &&
+                        listenTogetherManager.isInRoom &&
+                        !listenTogetherManager.isHost
+                val isCastingOrConnecting =
+                    castConnectionHandler?.isCasting?.value == true ||
+                        castConnectionHandler?.isConnecting?.value == true
+                if (
+                    shouldResumeOnBluetoothConnect(
+                        isRunning = isRunning,
+                        settingEnabled = cachedResumeOnBluetoothConnect,
+                        playbackState = player.playbackState,
+                        playWhenReady = player.playWhenReady,
+                        hasCurrentMediaItem = player.currentMediaItem != null,
+                        isCastingOrConnecting = isCastingOrConnecting,
+                        isListenTogetherGuestLocked = isListenTogetherGuestLocked,
+                    )
+                ) {
+                    player.play()
                 }
+            }
+
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                super.onAudioDevicesRemoved(removedDevices)
+                removedDevices?.forEach { connectedAudioOutputs.remove(it.id) }
             }
         }
 
@@ -775,6 +804,7 @@ class MusicService :
         )
         cachedAutoplay = startupPrefs!![AutoplayKey] ?: true
         cachedSkipPlayedPodcastEpisodes = startupPrefs!![SkipPlayedPodcastEpisodesKey] ?: false
+        cachedResumeOnBluetoothConnect = startupPrefs!![ResumeOnBluetoothConnectKey] ?: false
         _showQueueStopAfterEach.value = startupPrefs!![ShowQueueStopAfterEachKey] ?: false
         player = createExoPlayer(prefs = startupPrefs!!)
         player.setPauseAtEndOfMediaItems(shouldPauseAtMediaBoundary(cachedAutoplay, false))
@@ -843,6 +873,7 @@ class MusicService :
 
         connectivityManager = getSystemService()!!
         connectivityObserver = NetworkConnectivityObserver(this)
+        isNetworkConnected.value = connectivityObserver.isCurrentlyConnected()
 
         val screenStateFilter =
             IntentFilter().apply {
@@ -851,12 +882,20 @@ class MusicService :
             }
         registerReceiver(screenStateReceiver, screenStateFilter)
 
-        audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
+        audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).mapTo(connectedAudioOutputs) { it.id }
+        audioManager.registerAudioDeviceCallback(audioDeviceCallback, Handler(Looper.getMainLooper()))
 
         audioQuality = com.metrolist.music.constants.AudioQuality.fromPreference(startupPrefs!![AudioQualityKey])
         playerVolume = MutableStateFlow((startupPrefs!![PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f))
 
         initializeCast()
+
+        scope.launch {
+            dataStore.data
+                .map { it[ResumeOnBluetoothConnectKey] ?: false }
+                .distinctUntilChanged()
+                .collect { cachedResumeOnBluetoothConnect = it }
+        }
 
         // Collecting this flow activates the internal map that updates lyricsProviders in LyricsHelper
         lyricsHelper.preferred.collectLatest(scope) {}
@@ -1614,7 +1653,7 @@ class MusicService :
             AudioManager.AUDIOFOCUS_LOSS -> {
                 hasAudioFocus = false
                 audioFocusVolumeMultiplier.value = 1f
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
+                wasPlayingBeforeAudioFocusLoss = shouldAutoResumeAfterAudioFocusLoss(focusChange, player.isPlaying)
                 if (player.isPlaying) {
                     player.pause()
                 }
@@ -1625,7 +1664,7 @@ class MusicService :
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 hasAudioFocus = false
                 audioFocusVolumeMultiplier.value = 1f
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
+                wasPlayingBeforeAudioFocusLoss = shouldAutoResumeAfterAudioFocusLoss(focusChange, player.isPlaying)
                 if (player.isPlaying) {
                     player.pause()
                 }
@@ -1635,7 +1674,7 @@ class MusicService :
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 hasAudioFocus = false
                 audioFocusVolumeMultiplier.value = 0.2f
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
+                wasPlayingBeforeAudioFocusLoss = shouldAutoResumeAfterAudioFocusLoss(focusChange, player.isPlaying)
                 if (player.isPlaying) {
                     applyEffectiveVolume()
                 }
@@ -2099,6 +2138,7 @@ class MusicService :
                     start = CoroutineStart.LAZY,
                 ) {
                     if (database.lyrics(mediaId).first() != null) return@launch
+                    if (!isNetworkConnected.value && !connectivityObserver.isCurrentlyConnected()) return@launch
 
                     val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
                     database.withTransaction {
@@ -4978,6 +5018,8 @@ class MusicService :
 
         if (!::player.isInitialized) {
             try {
+                castWakeLockJob?.cancel()
+                updateCastWakeLocks(false)
                 scope.cancel()
             } catch (_: Exception) {
             }
@@ -5020,37 +5062,42 @@ class MusicService :
         }
 
         try {
-            unregisterReceiver(screenStateReceiver)
-        } catch (e: Exception) {
+            try {
+                unregisterReceiver(screenStateReceiver)
+            } catch (_: Exception) {
+            }
+            audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
+            castWakeLockJob?.cancel()
+            castConnectionHandler?.release()
+            if (dataStore.get(PersistentQueueKey, true)) {
+                saveQueueToDisk(blocking = true)
+            }
+            screenOffHandler.removeCallbacks(screenOffTimeout)
+            screenOffHandler.removeCallbacks(pauseTimeout)
+            if (DiscordRpcManager.isReady()) {
+                Timber.tag("DiscordSvc").i("onDestroy: disconnecting Discord RPC")
+                DiscordRpcManager.disconnect()
+            }
+            DiscordRpcManager.destroy()
+            connectivityObserver.unregister()
+            abandonAudioFocus()
+            closeAudioEffectSession()
+            mediaLibrarySessionCallback.release()
+            mediaSession?.release()
+            player.removeListener(this)
+            sleepTimer?.let { player.removeListener(it) }
+            playerNormalizationProcessors.remove(player)
+            playerSilenceProcessors.remove(player)
+            initialBufferRecoveryJob?.cancel()
+            controllerFuture?.let { MediaController.releaseFuture(it) }
+            controllerFuture = null
+            player.release()
+            scope.cancel()
+        } finally {
+            updateCastWakeLocks(false)
+            super.onDestroy()
+            shutdownDeferred.complete(Unit)
         }
-        audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
-        castConnectionHandler?.release()
-        if (dataStore.get(PersistentQueueKey, true)) {
-            saveQueueToDisk(blocking = true)
-        }
-        screenOffHandler.removeCallbacks(screenOffTimeout)
-        screenOffHandler.removeCallbacks(pauseTimeout)
-        if (DiscordRpcManager.isReady()) {
-            Timber.tag("DiscordSvc").i("onDestroy: disconnecting Discord RPC")
-            DiscordRpcManager.disconnect()
-        }
-        DiscordRpcManager.destroy()
-        connectivityObserver.unregister()
-        abandonAudioFocus()
-        closeAudioEffectSession()
-        mediaLibrarySessionCallback.release()
-        mediaSession?.release()
-        player.removeListener(this)
-        sleepTimer?.let { player.removeListener(it) }
-        playerNormalizationProcessors.remove(player)
-        playerSilenceProcessors.remove(player)
-        initialBufferRecoveryJob?.cancel()
-        controllerFuture?.let { MediaController.releaseFuture(it) }
-        controllerFuture = null
-        player.release()
-        scope.cancel()
-        super.onDestroy()
-        shutdownDeferred.complete(Unit)
     }
 
     override fun onBind(intent: Intent?) = super.onBind(intent) ?: binder
@@ -5511,11 +5558,79 @@ class MusicService :
     private fun initializeCast() {
         if (dataStore.get(com.metrolist.music.constants.EnableGoogleCastKey, true)) {
             try {
-                castConnectionHandler = CastConnectionHandler(this, scope, this)
-                castConnectionHandler?.initialize()
+                val handler = CastConnectionHandler(this, scope, this)
+                castConnectionHandler = handler
+                handler.initialize()
+                castWakeLockJob?.cancel()
+                castWakeLockJob =
+                    scope.launch {
+                        combine(
+                            handler.isCasting,
+                            handler.castIsPlaying,
+                            handler.castIsBuffering,
+                        ) { isCasting, isPlaying, isBuffering ->
+                            shouldHoldCastWakeLocks(
+                                isCasting = isCasting,
+                                isPlaying = isPlaying,
+                                isBuffering = isBuffering,
+                            )
+                        }.distinctUntilChanged().collect { shouldHold ->
+                            updateCastWakeLocks(shouldHold)
+                        }
+                    }
                 timber.log.Timber.d("Google Cast initialized")
             } catch (e: Exception) {
                 timber.log.Timber.e(e, "Failed to initialize Google Cast")
+            }
+        }
+    }
+
+    @SuppressLint("WakelockTimeout")
+    private fun updateCastWakeLocks(shouldHold: Boolean) {
+        if (shouldHold) {
+            runCatching {
+                val wakeLock =
+                    castWakeLock
+                        ?: getSystemService(PowerManager::class.java)
+                            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MetroVerse:CastPlayback")
+                            ?.apply { setReferenceCounted(false) }
+                            ?.also { castWakeLock = it }
+                if (wakeLock != null && !wakeLock.isHeld) {
+                    wakeLock.acquire()
+                }
+            }.onFailure { error ->
+                Timber.tag(TAG).w(error, "Failed to acquire Cast CPU wake lock")
+            }
+            runCatching {
+                val wifiLock =
+                    castWifiLock
+                        ?: applicationContext
+                            .getSystemService(WifiManager::class.java)
+                            ?.createWifiLock(
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                                } else {
+                                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                                },
+                                "MetroVerse:CastPlayback",
+                            )?.apply { setReferenceCounted(false) }
+                            ?.also { castWifiLock = it }
+                if (wifiLock != null && !wifiLock.isHeld) {
+                    wifiLock.acquire()
+                }
+            }.onFailure { error ->
+                Timber.tag(TAG).w(error, "Failed to acquire Cast Wi-Fi lock")
+            }
+        } else {
+            runCatching {
+                castWakeLock?.takeIf { it.isHeld }?.release()
+            }.onFailure { error ->
+                Timber.tag(TAG).w(error, "Failed to release Cast CPU wake lock")
+            }
+            runCatching {
+                castWifiLock?.takeIf { it.isHeld }?.release()
+            }.onFailure { error ->
+                Timber.tag(TAG).w(error, "Failed to release Cast Wi-Fi lock")
             }
         }
     }

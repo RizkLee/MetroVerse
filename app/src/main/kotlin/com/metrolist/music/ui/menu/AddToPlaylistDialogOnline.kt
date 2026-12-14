@@ -137,17 +137,17 @@ fun AddToPlaylistDialogOnline(
         if (!isVisible) {
             playlistsContainingSong = emptySet()
             return@LaunchedEffect
-            }
-                playlistsContainingSong = emptySet()
-                if (playlists.isNotEmpty()) {
+        }
+        playlistsContainingSong = emptySet()
+        if (playlists.isNotEmpty()) {
+            val playlistIds = playlists.map { it.id }
+            val ids = songs.map { it.id }
             withContext(Dispatchers.IO) {
-                val ids = songs.map { it.id }
-                playlistsContainingSong = playlists
-                    .filter { playlist ->
-                        database.playlistDuplicates(playlist.id, ids).isNotEmpty()
-                    }
-                    .map { it.id }
-                    .toSet()
+                playlistsContainingSong =
+                    database.playlistsContainingAnySong(
+                        playlistIds = playlistIds,
+                        songIds = ids,
+                    )
             }
         }
     }

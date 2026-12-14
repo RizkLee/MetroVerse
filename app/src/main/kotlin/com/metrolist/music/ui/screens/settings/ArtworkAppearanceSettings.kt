@@ -70,18 +70,18 @@ private fun disabledSummaryColor(enabled: Boolean) =
 @Composable
 fun ArtworkAppearanceSettings(navController: NavController) {
     val (enableAnimatedCovers, onEnableAnimatedCoversChange) =
-        rememberPreference(EnableAnimatedCoversKey, defaultValue = false)
+        rememberPreference(EnableAnimatedCoversKey, defaultValue = true)
     val (disableAnimatedOnMobileData, onDisableAnimatedOnMobileDataChange) =
         rememberPreference(DisableAnimatedArtworkOnMobileDataKey, defaultValue = false)
     val (animatedCoverResolution, onAnimatedCoverResolutionChange) =
-        rememberEnumPreference(AnimatedCoverResolutionKey, defaultValue = AnimatedCoverResolution.MEDIUM_720)
+        rememberEnumPreference(AnimatedCoverResolutionKey, defaultValue = AnimatedCoverResolution.HIGH_1080)
 
     val (enableAppleMusicArtistImages, onEnableAppleMusicArtistImagesChange) =
-        rememberPreference(EnableAppleMusicArtistImagesKey, defaultValue = false)
+        rememberPreference(EnableAppleMusicArtistImagesKey, defaultValue = true)
     val (enableAppleMusicArtistVideos, onEnableAppleMusicArtistVideosChange) =
-        rememberPreference(EnableAppleMusicArtistVideosKey, defaultValue = false)
+        rememberPreference(EnableAppleMusicArtistVideosKey, defaultValue = true)
     val (artistVideoResolution, onArtistVideoResolutionChange) =
-        rememberEnumPreference(AppleMusicArtistVideoResolutionKey, defaultValue = AnimatedCoverResolution.MEDIUM_720)
+        rememberEnumPreference(AppleMusicArtistVideoResolutionKey, defaultValue = AnimatedCoverResolution.HIGH_1080)
 
     var showCoverResolutionDialog by rememberSaveable { mutableStateOf(false) }
     var showArtistVideoResolutionDialog by rememberSaveable { mutableStateOf(false) }

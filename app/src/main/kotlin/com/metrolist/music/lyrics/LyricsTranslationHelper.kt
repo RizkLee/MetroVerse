@@ -64,6 +64,24 @@ internal fun canApplyLyricsTranslationResult(
         (songId.isBlank() || songId == currentSongId) &&
         (!automaticRequest || !automaticTranslationSuppressed)
 
+private val LOOPBACK_IPV4_REGEX =
+    Regex("""^127\.(25[0-5]|2[0-4]\d|1?\d?\d)\.(25[0-5]|2[0-4]\d|1?\d?\d)\.(25[0-5]|2[0-4]\d|1?\d?\d)$""")
+
+internal fun isLoopbackAiEndpoint(baseUrl: String): Boolean {
+    val host =
+        runCatching { java.net.URI(baseUrl.trim()).host }
+            .getOrNull()
+            ?.lowercase()
+            ?: return false
+    return host == "localhost" || host == "::1" || host == "[::1]" || LOOPBACK_IPV4_REGEX.matches(host)
+}
+
+internal fun isAutomaticTranslationNetworkAllowed(
+    isOnline: Boolean,
+    provider: String,
+    baseUrl: String,
+): Boolean = isOnline || (provider == "Custom" && isLoopbackAiEndpoint(baseUrl))
+
 internal fun shouldRequestAutomaticLyricsTranslation(
     alwaysUseAiTranslation: Boolean,
     showLyrics: Boolean,
@@ -73,6 +91,7 @@ internal fun shouldRequestAutomaticLyricsTranslation(
     hasMatchingStoredTranslation: Boolean,
     translationInProgress: Boolean,
     automaticTranslationSuppressed: Boolean,
+    isNetworkAllowed: Boolean = true,
 ): Boolean =
     alwaysUseAiTranslation &&
         showLyrics &&
@@ -81,7 +100,8 @@ internal fun shouldRequestAutomaticLyricsTranslation(
         hasVerifiedSongId &&
         !hasMatchingStoredTranslation &&
         !translationInProgress &&
-        !automaticTranslationSuppressed
+        !automaticTranslationSuppressed &&
+        isNetworkAllowed
 
 /**
  * A helper class that provides AI-powered translation for lyrics.

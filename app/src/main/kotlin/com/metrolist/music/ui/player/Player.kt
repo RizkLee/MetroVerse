@@ -62,7 +62,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -165,7 +164,6 @@ import com.metrolist.music.constants.SliderStyleKey
 import com.metrolist.music.constants.SquigglySliderKey
 import com.metrolist.music.constants.ThumbnailCornerRadius
 import com.metrolist.music.constants.TranslateModeKey
-import com.metrolist.music.db.entities.LyricsEntity
 import com.metrolist.music.extensions.metadata
 import com.metrolist.music.extensions.togglePlayPause
 import com.metrolist.music.listentogether.RoomRole
@@ -2108,7 +2106,6 @@ internal fun resolveSubtitleStateForEpisode(
     else -> PodcastSubtitleState.Loading
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun InlineLyricsView(
     mediaMetadata: MediaMetadata?,
@@ -2120,7 +2117,6 @@ fun InlineLyricsView(
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val currentLyrics by playerConnection.currentLyrics.collectAsStateWithLifecycle(initialValue = null)
-    val lyrics = remember(currentLyrics) { currentLyrics?.lyrics?.trim() }
 
     LaunchedEffect(mediaMetadata?.id, currentLyrics) {
         if (mediaMetadata != null && currentLyrics == null) {
@@ -2136,41 +2132,23 @@ fun InlineLyricsView(
                 .clip(RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        when {
-            lyrics == null -> {
-                ContainedLoadingIndicator()
-            }
-
-            lyrics == LyricsEntity.LYRICS_NOT_FOUND -> {
-                Text(
-                    text = stringResource(R.string.lyrics_not_found),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        // Keep Lyrics mounted across track changes so AnimatedContent can crossfade cleanly
+        // between songs without flashing or snapping.
+        ProvideTextStyle(
+            value =
+                MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 14.sp,
                     textAlign = TextAlign.Center,
-                )
-            }
-
-            else -> {
-                val lyricsContent: @Composable () -> Unit = {
-                    Lyrics(
-                        sliderPositionProvider = sliderPositionProvider,
-                        playbackPositionProvider = positionProvider,
-                        isCasting = isCasting,
-                        onSeekRequested = onSeekRequested,
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        showLyrics = showLyrics,
-                    )
-                }
-                ProvideTextStyle(
-                    value =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                        ),
-                ) {
-                    lyricsContent()
-                }
-            }
+                ),
+        ) {
+            Lyrics(
+                sliderPositionProvider = sliderPositionProvider,
+                playbackPositionProvider = positionProvider,
+                isCasting = isCasting,
+                onSeekRequested = onSeekRequested,
+                modifier = Modifier.padding(horizontal = 24.dp),
+                showLyrics = showLyrics,
+            )
         }
     }
 }

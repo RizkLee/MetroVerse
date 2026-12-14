@@ -80,10 +80,12 @@ class InnerTubeXTransport internal constructor(
         val dataSyncId: String?,
         val authUser: String,
         val useLoginForBrowse: Boolean,
+        val delegatedSessionId: String? = null,
     ) {
         fun matches(other: Identity): Boolean = locale == other.locale && cookie == other.cookie &&
             visitorData == other.visitorData && dataSyncId == other.dataSyncId &&
-            authUser == other.authUser && useLoginForBrowse == other.useLoginForBrowse
+            authUser == other.authUser && useLoginForBrowse == other.useLoginForBrowse &&
+            delegatedSessionId == other.delegatedSessionId
     }
 
     private var configuredIdentity: Identity? = null
@@ -102,6 +104,7 @@ class InnerTubeXTransport internal constructor(
         useLoginForBrowse: Boolean,
         proxy: Proxy?,
         proxyAuth: String?,
+        delegatedSessionId: String? = null,
     ): Snapshot {
         var snapshot = current
         if (snapshot == null || proxy != configuredProxy || proxyAuth != configuredProxyAuth) {
@@ -115,7 +118,15 @@ class InnerTubeXTransport internal constructor(
             current = snapshot
             configuredIdentity = null
         }
-        val identity = Identity(locale, cookie, visitorData, dataSyncId, authUser, useLoginForBrowse)
+        val identity = Identity(
+            locale = locale,
+            cookie = cookie,
+            visitorData = visitorData,
+            dataSyncId = dataSyncId,
+            authUser = authUser,
+            useLoginForBrowse = useLoginForBrowse,
+            delegatedSessionId = delegatedSessionId,
+        )
         if (configuredIdentity?.matches(identity) != true) {
             // Only host identity changes replace a session. The extractor may fetch visitor data
             // internally; reapplying an unchanged null preference would discard that fresh visitor.
@@ -126,6 +137,7 @@ class InnerTubeXTransport internal constructor(
                 dataSyncId = dataSyncId,
                 authUser = authUser,
                 useLoginForBrowse = useLoginForBrowse,
+                delegatedSessionId = delegatedSessionId,
             )
             snapshot.sessionGeneration++
             configuredIdentity = identity

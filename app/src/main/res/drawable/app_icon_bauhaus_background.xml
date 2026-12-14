@@ -1,0 +1,53 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+
+    <!-- Warm archival cream canvas -->
+    <path
+        android:fillColor="#F4EFE4"
+        android:pathData="M0,0h432v432h-432z" />
+
+    <!-- Upper-left Bauhaus ochre wedge & arc -->
+    <path
+        android:fillColor="#E3A334"
+        android:pathData="M60,0 L214,0 C219,32 212,68 188,100 L162,130 L60,0 Z" />
+
+    <!-- Central golden ochre disk -->
+    <path
+        android:fillColor="#E3A334"
+        android:pathData="M214,215 m-158,0 a158,158 0 1,0 316,0 a158,158 0 1,0 -316,0" />
+
+    <!-- Lower-right golden ochre sweeping mass -->
+    <path
+        android:fillColor="#E3A334"
+        android:pathData="M432,86 L356,143 C386,192 382,258 340,308 C312,341 285,356 264,364 L295,432 L432,432 Z" />
+
+    <!-- Upper-left cream negative-space circular cutout -->
+    <path
+        android:fillColor="#F4EFE4"
+        android:pathData="M78,10 m-142,0 a142,142 0 1,0 284,0 a142,142 0 1,0 -284,0" />
+
+    <!-- Right-side clean cream negative-space wedge -->
+    <path
+        android:fillColor="#F4EFE4"
+        android:pathData="M288,0 L432,0 L432,86 L356,143 C382,190 380,250 344,298 L216,184 L288,0 Z" />
+
+    <!-- Translucent Bauhaus multiply-overlap amber intersection on lower-right -->
+    <path
+        android:fillAlpha="0.48"
+        android:fillColor="#C96A1B"
+        android:pathData="M266,246 C252,286 254,328 267,363 C304,353 335,329 354,294 C328,270 298,252 266,246 Z" />
+
+    <!-- Lower-left deep ultramarine cobalt arch with Bauhaus notch -->
+    <path
+        android:fillColor="#18488A"
+        android:pathData="M0,114 C22,132 48,143 74,147 C62,168 56,192 56,216 L93,216 C100,287 153,340 222,341 C209,381 183,413 150,432 L0,432 Z" />
+
+    <!-- Diagonal translucent vermilion-red Bauhaus band -->
+    <path
+        android:fillAlpha="0.92"
+        android:fillColor="#D64830"
+        android:pathData="M241,0 L374,0 L170,231 L92,169 Z" />
+</vector>

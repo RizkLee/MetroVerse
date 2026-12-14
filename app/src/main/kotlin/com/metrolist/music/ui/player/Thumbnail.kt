@@ -246,11 +246,11 @@ fun Thumbnail(
     val swipeThumbnail = swipeThumbnailPref && !isListenTogetherGuest
     val hidePlayerThumbnail by rememberPreference(HidePlayerThumbnailKey, false)
     val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
-    val enableAnimatedCovers by rememberPreference(EnableAnimatedCoversKey, false)
+    val enableAnimatedCovers by rememberPreference(EnableAnimatedCoversKey, true)
     val disableAnimatedOnMobile by rememberPreference(DisableAnimatedArtworkOnMobileDataKey, false)
     val animatedCoverResolution by rememberEnumPreference(
         key = AnimatedCoverResolutionKey,
-        defaultValue = AnimatedCoverResolution.MEDIUM_720,
+        defaultValue = AnimatedCoverResolution.HIGH_1080,
     )
     val contentCountry by rememberPreference(ContentCountryKey, SYSTEM_DEFAULT)
     val contentLanguage by rememberPreference(ContentLanguageKey, SYSTEM_DEFAULT)

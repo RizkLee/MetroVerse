@@ -68,6 +68,7 @@ val AnimatedCoverResolutionKey = stringPreferencesKey("animatedCoverResolution")
 val EnableAppleMusicArtistImagesKey = booleanPreferencesKey("enableAppleMusicArtistImages")
 val EnableAppleMusicArtistVideosKey = booleanPreferencesKey("enableAppleMusicArtistVideos")
 val AppleMusicArtistVideoResolutionKey = stringPreferencesKey("appleMusicArtistVideoResolution")
+val AppleMusicArtworkDefaultsV134MigratedKey = booleanPreferencesKey("appleMusicArtworkDefaultsV134Migrated")
 
 enum class AnimatedCoverResolution(
     val maxDimension: Int,
@@ -80,8 +81,28 @@ enum class AnimatedCoverResolution(
 
     companion object {
         fun fromStoredValue(raw: String?): AnimatedCoverResolution =
-            entries.firstOrNull { it.name == raw } ?: MEDIUM_720
+            entries.firstOrNull { it.name == raw } ?: HIGH_1080
     }
+}
+
+internal fun migrateAppleMusicArtworkDefaultsIfNeeded(settings: MutablePreferences) {
+    if (settings[AppleMusicArtworkDefaultsV134MigratedKey] == true) return
+    if (settings[EnableAnimatedCoversKey] == null) {
+        settings[EnableAnimatedCoversKey] = true
+    }
+    if (settings[AnimatedCoverResolutionKey].isNullOrBlank()) {
+        settings[AnimatedCoverResolutionKey] = AnimatedCoverResolution.HIGH_1080.name
+    }
+    if (settings[EnableAppleMusicArtistImagesKey] == null) {
+        settings[EnableAppleMusicArtistImagesKey] = true
+    }
+    if (settings[EnableAppleMusicArtistVideosKey] == null) {
+        settings[EnableAppleMusicArtistVideosKey] = true
+    }
+    if (settings[AppleMusicArtistVideoResolutionKey].isNullOrBlank()) {
+        settings[AppleMusicArtistVideoResolutionKey] = AnimatedCoverResolution.HIGH_1080.name
+    }
+    settings[AppleMusicArtworkDefaultsV134MigratedKey] = true
 }
 
 val SeekExtraSeconds = booleanPreferencesKey("seekExtraSeconds")

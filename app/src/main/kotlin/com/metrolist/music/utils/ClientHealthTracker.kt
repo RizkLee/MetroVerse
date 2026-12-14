@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import androidx.core.content.edit
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.utils.hasSupportedYouTubeAuthCookie
 import com.metrolist.innertube.utils.sha1
@@ -18,9 +17,18 @@ import com.metrolist.innertubex.extraction.strategy.ClientFailureKind
 import com.metrolist.innertubex.extraction.strategy.ClientHealthMonitor
 import com.metrolist.innertubex.extraction.strategy.ClientHealthScope
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import timber.log.Timber
+import java.util.WeakHashMap
 import kotlin.math.min
 
 private const val CLIENT_HEALTH_SCHEMA = 2
@@ -41,6 +49,7 @@ class ClientHealthTracker(
     private val accountFingerprint: () -> String = { "${YouTube.dataSyncId.orEmpty()}|${hasSupportedYouTubeAuthCookie(YouTube.cookie.orEmpty())}" },
     private val networkScopeProvider: () -> String = { "default" },
     private val persistenceEnabled: Boolean = preferences != null,
+    private val writeScope: CoroutineScope = persistenceScope,
 ) : ClientHealthMonitor {
 
     constructor(context: Context) : this(
@@ -196,37 +205,89 @@ class ClientHealthTracker(
         }
     }
 
-    private fun load(): Map<HealthKey, ClientHealth> {
-        val raw = preferences?.getString(KEY_SNAPSHOT, null).orEmpty()
-        if (raw.isBlank()) return emptyMap()
-        return runCatching {
-            json
-                .decodeFromString<HealthSnapshot>(raw)
-                .takeIf { it.schema == CLIENT_HEALTH_SCHEMA }
-                ?.entries
-                .orEmpty()
-                .takeLast(MAX_PERSISTED_ENTRIES)
-                .associate { HealthKey(it.clientId, it.scope, it.account, it.network) to it.health }
-        }.getOrDefault(emptyMap())
-    }
+    private fun load(): Map<HealthKey, ClientHealth> =
+        synchronized(persistenceLock) {
+            val prefs = preferences
+            if (prefs != null) {
+                pendingSnapshots[prefs]?.let { return it }
+            }
+            try {
+                val raw = prefs?.getString(KEY_SNAPSHOT, null).orEmpty()
+                if (raw.isBlank()) return emptyMap()
+                json
+                    .decodeFromString<HealthSnapshot>(raw)
+                    .takeIf { it.schema == CLIENT_HEALTH_SCHEMA }
+                    ?.entries
+                    .orEmpty()
+                    .takeLast(MAX_PERSISTED_ENTRIES)
+                    .associate { HealthKey(it.clientId, it.scope, it.account, it.network) to it.health }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        }
 
     private fun persistLocked() {
-        val encoded =
-            json.encodeToString(
-                HealthSnapshot(
-                    entries =
-                        state.value.entries.toList().takeLast(MAX_PERSISTED_ENTRIES).map { entry ->
-                            val k = entry.key
-                            PersistedHealth(k.clientId, k.scope, k.account, k.network, entry.value)
-                        },
-                ),
-            )
-        preferences?.edit { putString(KEY_SNAPSHOT, encoded) }
+        val prefs = preferences ?: return
+        val snapshot =
+            state.value.entries
+                .toList()
+                .takeLast(MAX_PERSISTED_ENTRIES)
+                .associate { it.toPair() }
+        synchronized(persistenceLock) {
+            // Retain the newest snapshot in memory so concurrent trackers sharing these prefs
+            // never overwrite unsaved updates with stale disk data, and failed writes can retry.
+            pendingSnapshots[prefs] = snapshot
+        }
+        writeScope.launch {
+            writerMutex.withLock {
+                val latest = synchronized(persistenceLock) { pendingSnapshots[prefs] } ?: return@withLock
+                persistSnapshot(prefs, latest)
+            }
+        }
+    }
+
+    private fun persistSnapshot(
+        prefs: SharedPreferences,
+        snapshot: Map<HealthKey, ClientHealth>,
+    ) {
+        try {
+            val encoded =
+                json.encodeToString(
+                    HealthSnapshot(
+                        entries =
+                            snapshot.entries.map { entry ->
+                                val k = entry.key
+                                PersistedHealth(k.clientId, k.scope, k.account, k.network, entry.value)
+                            },
+                    ),
+                )
+            val committed = prefs.edit().putString(KEY_SNAPSHOT, encoded).commit()
+            if (committed) {
+                synchronized(persistenceLock) {
+                    if (pendingSnapshots[prefs] === snapshot) {
+                        pendingSnapshots.remove(prefs)
+                    }
+                }
+            } else {
+                Timber.tag(TAG).w("Could not commit playback client health; keeping snapshot in memory")
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Timber.tag(TAG).w(error, "Could not persist playback client health; keeping snapshot in memory")
+        }
     }
 
     companion object {
+        private const val TAG = "ClientHealthTracker"
         private const val PREFS_NAME = "client_health_v2"
         private const val KEY_SNAPSHOT = "snapshot"
+        private val persistenceLock = Any()
+        private val pendingSnapshots = WeakHashMap<SharedPreferences, Map<HealthKey, ClientHealth>>()
+        private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val writerMutex = Mutex()
         const val MAX_SUCCESS_BONUS_COUNT = 5
         const val SUCCESS_BONUS = 2
         const val MAX_CONSECUTIVE_FAILURES = 5

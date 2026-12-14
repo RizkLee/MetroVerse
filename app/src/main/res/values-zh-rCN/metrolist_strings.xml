@@ -191,7 +191,7 @@
     <string name="google_cast">Google Cast</string>
     <string name="google_cast_description">向 Chromecast 和其他支持投屏功能的设备投屏音频</string>
     <string name="last_fm_send_likes">同步喜欢和取消喜欢</string>
-    <string name="last_fm_send_likes_description">在 Metrolist 中对歌曲点赞或取消点赞时，Last.fm 中的喜欢或取消喜欢歌曲会同步更新</string>
+    <string name="last_fm_send_likes_description">在 MetroVerse 中对歌曲点赞或取消点赞时，Last.fm 中的喜欢或取消喜欢歌曲会同步更新</string>
     <string name="logging_in">正在登录…</string>
     <string name="hide_video_songs">隐藏带视频歌曲</string>
     <string name="details_desc">查看歌曲详情</string>
@@ -245,7 +245,7 @@
     <string name="wrapped_intro_title">METROVERSE</string>
     <string name="wrapped_intro_subtitle">是时候回顾这一年都在听什么了…</string>
     <string name="wrapped_intro_button">让我们开始吧！</string>
-    <string name="wrapped_logo_content_description">Metrolist 徽标</string>
+    <string name="wrapped_logo_content_description">MetroVerse 徽标</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">您的年度总结已准备好！</string>
     <string name="wrapped_ready_subtitle">是时候回顾这一年最喜欢什么了…</string>
@@ -257,7 +257,7 @@
     <string name="wrapped_playlist_saved">播放列表已保存</string>
     <string name="casting_to">转换为 %s</string>
     <string name="progress_percent">进度 %s%%</string>
-    <string name="listening_to_metrolist">收听 Metrolist</string>
+    <string name="listening_to_metrolist">收听 MetroVerse</string>
     <string name="open">打开</string>
     <string name="failed_to_create_image">无法创建图片：%s</string>
     <string name="copied_title">标题已复制</string>
@@ -284,7 +284,7 @@
     <string name="system_equalizer">系统均衡器</string>
     <string name="album_art">专辑封面</string>
     <string name="no_song_playing">没有音乐正在播放</string>
-    <string name="tap_to_open">点击打开 Metrolist</string>
+    <string name="tap_to_open">点击打开 MetroVerse</string>
     <string name="previous">上一曲</string>
     <string name="play_pause">播放/暂停</string>
     <string name="next">下一曲</string>
@@ -382,7 +382,7 @@
     <string name="crash_share_logs">分享日志</string>
     <string name="crash_description">发生意外错误，请分享崩溃报告以帮助我们解决问题</string>
     <string name="crash_share_title">分享崩溃报告</string>
-    <string name="crash_report_subject">Metrolist 崩溃报告</string>
+    <string name="crash_report_subject">MetroVerse 崩溃报告</string>
     <string name="crash_close">关闭</string>
     <string name="crash_no_log">没有可用的崩溃日志</string>
     <string name="palette_dynamic">灵动</string>
@@ -425,7 +425,7 @@
     <string name="listen_together_no_blocked_users">无已屏蔽的用户</string>
     <string name="unblock">取消屏蔽</string>
     <string name="not_playing">未在播放歌曲</string>
-    <string name="tap_to_play">点击打开 Metrolist</string>
+    <string name="tap_to_play">点击打开 MetroVerse</string>
     <string name="widget_music_player">播放器</string>
     <string name="listen_together_sync_volume">与房主音量保持一致</string>
     <string name="listen_together_sync_volume_desc">访客音量与房主音量保持一致</string>
@@ -481,7 +481,7 @@
     <string name="song_title_column">歌曲标题列</string>
     <string name="recently_converted">最近转换</string>
     <string name="importing_csv">正在导入 CSV…</string>
-    <string name="play_on_app">在 Metrolist 上播放</string>
+    <string name="play_on_app">在 MetroVerse 上播放</string>
     <string name="listening">正在听…</string>
     <string name="continue_action">继续</string>
     <string name="enable">启用</string>
@@ -573,6 +573,10 @@
     <string name="update_install_permission_required">Android 需要授权 MetroVerse 安装更新。下一步会打开本应用的系统设置页面。</string>
     <string name="update_install_permission_denied">尚未授予安装权限，可稍后在“设置”中重试。</string>
     <string name="update_downloading_and_verifying">正在下载并验证已签名的 APK…</string>
+    <string name="update_preparing_download">正在准备下载…</string>
+    <string name="update_downloading_apk">正在下载更新…</string>
+    <string name="update_verifying_apk">正在验证安装包…</string>
+    <string name="update_verifying_apk_desc">正在校验 SHA-256 摘要与签名证书</string>
     <string name="update_download_failed">更新失败：%s</string>
     <string name="library_refresh_completed">媒体库已刷新</string>
     <string name="library_refresh_offline">无法刷新：设备当前离线</string>
@@ -632,7 +636,7 @@
     <string name="metroverse_metrolist_relationship">MetroVerse 基于 Metrolist，保留其音乐架构、界面基础、贡献者历史和 GPL 授权关系。</string>
     <string name="metroverse_podium_relationship">RSS 与 Apple Podcasts 整合功能是在 GPL-3.0 下研究并适配 Podium 实现思路后开发的。</string>
     <string name="metroverse_apple_podcasts_attribution">Apple Podcasts 提供公开的发现、榜单、搜索元数据和封面。MetroVerse 独立播放公开 RSS 订阅源，与 Apple 无隶属或合作关系。</string>
-    <string name="metroverse_changelog_body">MetroVerse 1.3.3\n\n• 新增播客单集收听进度与已播状态显示，并可在队列设置中开启跳过已播单集\n• 优化图片缓存清理策略，空间不足时优先保留音乐与播客节目封面\n• 提升 Apple Music 动态封面、艺人动画与歌词作词者信息的加载稳定性\n• 修复在首页点击头像打开账号弹窗时的内存溢出崩溃</string>
+    <string name="metroverse_changelog_body">MetroVerse 1.3.4\n\n• 在外观设置中新增 7 款艺术应用图标（包豪斯构成、剪纸叠峦、罗斯科色域、透纳晨雾、印象派水雾、雪花石膏雾、包豪斯织锦），并将图标选择弹窗升级为可滚动预览网格\n• 默认启用 1080p 动态封面、Apple Music 艺人头像与艺人主页视频，并保留升级用户的既有设置\n• 重设计应用内版本更新弹窗，并在下载安装包时显示可取消的实时进度条\n• 优化 Apple Music 歌词动效，并修复歌词以图片分享时预览字体偏小的问题\n• 同步上游播放稳定性改进（音频焦点、蓝牙重连、Google Cast 保活及离线歌词容错），并统一应用品牌名称为 MetroVerse</string>
     <string name="wanna_play_favorite_song">想播放他们最喜欢的歌曲吗？</string>
     <string name="yeah">是的！</string>
     <string name="stands_with_palestine">本项目声援巴勒斯坦 🇵🇸</string>
@@ -839,7 +843,7 @@
     <string name="recognition_notification_processing">正在识别…</string>
     <string name="recognition_notification_no_match">未找到匹配</string>
     <string name="recognition_notification_failed">识别失败</string>
-    <string name="listen_on_metrolist">在 Metrolist 上听</string>
+    <string name="listen_on_metrolist">在 MetroVerse 上听</string>
     <string name="android_auto">Android Auto</string>
     <string name="android_auto_visible_sections">可见板块</string>
     <string name="android_auto_reorder_hint">点击某个板块即可启用或禁用。\n长按拖动手柄可重新排序。默认情况下将显示第一个板块</string>
@@ -1163,6 +1167,13 @@
     <string name="app_icon">应用图标</string>
     <string name="app_icon_default">默认</string>
     <string name="app_icon_piano_black">钢琴黑键</string>
+    <string name="app_icon_bauhaus">包豪斯构成</string>
+    <string name="app_icon_paper_strata">剪纸叠峦</string>
+    <string name="app_icon_rothko_field">罗斯科色域</string>
+    <string name="app_icon_turner_mist">透纳晨雾</string>
+    <string name="app_icon_impressionist_veil">印象派水雾</string>
+    <string name="app_icon_alabaster_fog">雪花石膏雾</string>
+    <string name="app_icon_loom_tapestry">包豪斯织锦</string>
     <string name="add_podcast_feed_description">输入或粘贴公开的 RSS 或 Atom 播客订阅源网址即可订阅。</string>
     <string name="podcast_feed_url_invalid">请输入有效的 http:// 或 https:// 订阅源网址。</string>
     <string name="skip_played_podcast_episodes">跳过已播完的播客单集</string>

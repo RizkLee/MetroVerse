@@ -215,7 +215,7 @@
     <string name="lyrics_offset">歌詞のタイミングを調整</string>
     <string name="google_cast_description">Chromecastなどのキャスト対応のデバイスに音声をキャストできます</string>
     <string name="last_fm_send_likes">高評価/低評価を反映</string>
-    <string name="last_fm_send_likes_description">Metrolistで曲に高評価/低評価をつけると、Last.fmでもラブ/アンラブされます</string>
+    <string name="last_fm_send_likes_description">MetroVerseで曲に高評価/低評価をつけると、Last.fmでもラブ/アンラブされます</string>
     <string name="edit_desc">タイトルやアーティスト名を編集します</string>
     <string name="start_radio_desc">この項目をもとにラジオを開始します</string>
     <string name="play_next_desc">キューの先頭に追加します</string>
@@ -230,7 +230,7 @@
     <string name="equalizer_desc">オーディオイコライザーを調整します</string>
     <string name="listen_together">Listen Together</string>
     <string name="play_pause">再生/停止</string>
-    <string name="wrapped_intro_title">METROLIST</string>
+    <string name="wrapped_intro_title">METROVERSE</string>
     <string name="apple_music_style">Apple Music</string>
     <string name="karaoke">カラオケ</string>
     <string name="none">なし</string>
@@ -294,7 +294,7 @@
     <string name="crash_title">アプリがクラッシュしました</string>
     <string name="crash_share_logs">クラッシュログを共有</string>
     <string name="crash_share_title">クラッシュレポートを共有</string>
-    <string name="crash_report_subject">Metrolistのクラッシュレポート</string>
+    <string name="crash_report_subject">MetroVerseのクラッシュレポート</string>
     <string name="crash_close">閉じる</string>
     <string name="crash_no_log">クラッシュログがありません</string>
     <string name="palette_dynamic">ダイナミック</string>
@@ -365,7 +365,7 @@
     <string name="wrapped_total_songs_subtitle">ユニークな曲たち！</string>
     <string name="wrapped_intro_subtitle">今年聴いてきた曲を振り返る時が来ました…</string>
     <string name="wrapped_intro_button">さあ、始めよう！</string>
-    <string name="wrapped_logo_content_description">Metrolistロゴ</string>
+    <string name="wrapped_logo_content_description">MetroVerseロゴ</string>
     <string name="wrapped_ready_title">あなたのWrappedが完成しました！</string>
     <string name="wrapped_ready_subtitle">今年あなたが夢中になった音楽を見てみましょう…</string>
     <string name="wrapped_thank_you">聴いてくれてありがとう！</string>
@@ -384,15 +384,15 @@
     <string name="error_eq_apply_failed">イコライザープロファイルを適用できません：%1$s</string>
     <string name="casting_to">%sにキャスト中</string>
     <string name="progress_percent">進行状況：%s%%</string>
-    <string name="listening_to_metrolist">Metrolistで再生中</string>
+    <string name="listening_to_metrolist">MetroVerseで再生中</string>
     <string name="failed_to_create_image">画像の作成に失敗しました：%s</string>
     <string name="error_playing">再生中にエラーが発生しました</string>
     <string name="failed_to_parse_proxy">プロキシURLを解析できません</string>
     <string name="error_playback_failed">再生に失敗しました</string>
     <string name="no_song_playing">再生中の曲はありません</string>
-    <string name="tap_to_open">タップしてMetrolistを開く</string>
+    <string name="tap_to_open">タップしてMetroVerseを開く</string>
     <string name="previous">前へ</string>
-    <string name="tap_to_play">タップしてMetrolistを開く</string>
+    <string name="tap_to_play">タップしてMetroVerseを開く</string>
     <string name="listen_together_you_are_host">あなたはホストです</string>
     <string name="listen_together_you_are_guest">あなたはゲストです</string>
     <string name="listen_together_join_requests">参加リクエスト</string>
@@ -479,7 +479,7 @@
     <string name="clear_recognition_history_confirm">認識履歴をすべて削除しますか？</string>
     <string name="delete_from_history">履歴から削除</string>
     <string name="re_listen">もう一度聴く</string>
-    <string name="play_on_app">Metrolistで再生</string>
+    <string name="play_on_app">MetroVerseで再生</string>
     <string name="map_csv_columns">CSV列の対応設定</string>
     <string name="first_row_is_header">1行目をヘッダーとして扱う</string>
     <string name="artist_name_column">アーティスト名の列</string>
@@ -516,7 +516,7 @@
     <string name="discord_buttons">ボタン</string>
     <string name="discord_button_1">ボタン 1</string>
     <string name="discord_button_2">ボタン 2</string>
-    <string name="discord_information_warning">Metrolistは、再生状況を更新するために、現在再生中の曲をDiscordのゲートウェイに送信します。すべてのデータはお使いのデバイスからDiscordに直接送信され、第三者のサーバーは使用されません。トークンはデバイス内に保持され、共有されることはありません。ただし、ゲートウェイ接続にユーザートークンを使用することはDiscordで正式にサポートされておらず、Discordの利用規約に違反する可能性があります。自己責任で使用してください。</string>
+    <string name="discord_information_warning">MetroVerseは、再生状況を更新するために、現在再生中の曲をDiscordのゲートウェイに送信します。すべてのデータはお使いのデバイスからDiscordに直接送信され、第三者のサーバーは使用されません。トークンはデバイス内に保持され、共有されることはありません。ただし、ゲートウェイ接続にユーザートークンを使用することはDiscordで正式にサポートされておらず、Discordの利用規約に違反する可能性があります。自己責任で使用してください。</string>
     <string name="discord_activity_type">アクティビティの種類</string>
     <string name="discord_activity_playing">プレイ中</string>
     <string name="discord_activity_listening">再生中</string>
@@ -604,7 +604,7 @@
     <string name="like_what_i_do">私の活動を気に入ってもらえましたか？</string>
     <string name="buy_mo_a_coffee">コーヒーをおごる</string>
     <string name="community_and_info">コミュニティと情報</string>
-    <string name="metrolist">METROLIST</string>
+    <string name="metrolist">METROVERSE</string>
     <string name="wanna_play_favorite_song">お気に入りの曲を再生しますか？</string>
     <string name="yeah">はい</string>
     <string name="stands_with_palestine">このプロジェクトはパレスチナを支持しています 🇵🇸</string>
@@ -748,7 +748,7 @@
     <string name="recognition_notification_processing">認識中…</string>
     <string name="recognition_notification_no_match">一致する曲が見つかりませんでした</string>
     <string name="recognition_notification_failed">認識に失敗しました</string>
-    <string name="listen_on_metrolist">Metrolistで聴く</string>
+    <string name="listen_on_metrolist">MetroVerseで聴く</string>
     <string name="android_auto">Android Auto</string>
     <string name="android_auto_visible_sections">表示する項目</string>
     <string name="android_auto_reorder_hint">項目をタップするとオン/オフを切り替えられます。長押しで並び替えができます。先頭の項目がデフォルトで表示されます</string>
@@ -1048,6 +1048,13 @@
     <string name="app_icon">アプリアイコン</string>
     <string name="app_icon_default">デフォルト</string>
     <string name="app_icon_piano_black">ピアノブラック</string>
+    <string name="app_icon_bauhaus">バウハウス</string>
+    <string name="app_icon_paper_strata">切り絵の層</string>
+    <string name="app_icon_rothko_field">カラーフィールド</string>
+    <string name="app_icon_turner_mist">朝霧</string>
+    <string name="app_icon_impressionist_veil">印象派の霞</string>
+    <string name="app_icon_alabaster_fog">白雪石膏の霧</string>
+    <string name="app_icon_loom_tapestry">織物タペストリー</string>
     <string name="add_podcast_feed_description">公開されている RSS または Atom ポッドキャストのフィード URL を入力または貼り付けて購読します。</string>
     <string name="podcast_feed_url_invalid">有効な http:// または https:// のフィード URL を入力してください。</string>
     <string name="skip_played_podcast_episodes">再生済みのエピソードをスキップ</string>
@@ -1059,4 +1066,8 @@
     <string name="podcast_hours_minutes_left">残り %1$d 時間 %2$d 分</string>
     <string name="mark_as_played">再生済みにする</string>
     <string name="mark_as_unplayed">未再生にする</string>
+    <string name="update_preparing_download">ダウンロードを準備中…</string>
+    <string name="update_downloading_apk">アップデートをダウンロード中…</string>
+    <string name="update_verifying_apk">パッケージを検証中…</string>
+    <string name="update_verifying_apk_desc">SHA-256 チェックサムと署名証明書を確認しています</string>
 </resources>

@@ -215,6 +215,104 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias
+            android:name=".MainActivityBauhaus"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_bauhaus"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_bauhaus_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityPaperStrata"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_paper_strata"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_paper_strata_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityRothkoField"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_rothko_field"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_rothko_field_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityTurnerMist"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_turner_mist"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_turner_mist_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityImpressionistVeil"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_impressionist_veil"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_impressionist_veil_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityAlabasterFog"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_alabaster_fog"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_alabaster_fog_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityLoomTapestry"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_loom_tapestry"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_loom_tapestry_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <activity
             android:name=".discord.DiscordOAuthActivity"
             android:exported="true"

@@ -9,6 +9,10 @@ import android.content.SharedPreferences
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.strategy.ClientFailureKind
 import com.metrolist.innertubex.extraction.strategy.ClientHealthScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -80,11 +84,99 @@ class ClientHealthTrackerTest {
         assertEquals(0, reloaded.scoreAdjustment("ANDROID_VR", scope))
     }
 
+    @Test
+    fun `storage write failure retains health in memory across trackers and retries later`() {
+        var clockMs = 100_000L
+        val prefs = InMemorySharedPreferences()
+        val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val scope = ClientHealthScope.from(ContentHints(), authenticated = false)
+            prefs.failCommit = true
+
+            val writer = ClientHealthTracker(
+                preferences = prefs,
+                nowMs = { clockMs },
+                accountFingerprint = { "acct|true" },
+                networkScopeProvider = { "wifi:validated" },
+                persistenceEnabled = true,
+                writeScope = syncScope,
+            )
+            writer.recordFailure("WEB_REMIX", ClientFailureKind.PLAYABILITY, scope)
+            assertEquals(1, writer.health("WEB_REMIX", scope).consecutiveFailures)
+
+            // Failed write must still preserve the snapshot in memory for sibling trackers
+            val sibling = ClientHealthTracker(
+                preferences = prefs,
+                nowMs = { clockMs },
+                accountFingerprint = { "acct|true" },
+                networkScopeProvider = { "wifi:validated" },
+                persistenceEnabled = true,
+                writeScope = syncScope,
+            )
+            assertEquals(1, sibling.health("WEB_REMIX", scope).consecutiveFailures)
+            assertNull(prefs.getString("snapshot", null))
+
+            // Once storage recovers, the next update persists and remains available on reload
+            prefs.failCommit = false
+            clockMs += 1_000L
+            sibling.recordFailure("WEB_REMIX", ClientFailureKind.PLAYABILITY, scope)
+            assertEquals(2, sibling.health("WEB_REMIX", scope).consecutiveFailures)
+            assertTrue("WEB_REMIX" in sibling.clientsInCooldown(scope))
+            assertTrue(prefs.getString("snapshot", null)?.isNotBlank() == true)
+
+            val reloaded = ClientHealthTracker(
+                preferences = prefs,
+                nowMs = { clockMs },
+                accountFingerprint = { "acct|true" },
+                networkScopeProvider = { "wifi:validated" },
+                persistenceEnabled = true,
+                writeScope = syncScope,
+            )
+            assertEquals(2, reloaded.health("WEB_REMIX", scope).consecutiveFailures)
+            assertTrue("WEB_REMIX" in reloaded.clientsInCooldown(scope))
+        } finally {
+            syncScope.cancel()
+        }
+    }
+
+    @Test
+    fun `throwing storage read and write safely retain in-memory health`() {
+        val prefs = InMemorySharedPreferences().apply {
+            throwOnWrite = IllegalStateException("disk full")
+        }
+        val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val scope = ClientHealthScope.from(ContentHints(), authenticated = false)
+            val tracker = ClientHealthTracker(
+                preferences = prefs,
+                nowMs = { 5_000L },
+                accountFingerprint = { "acct|false" },
+                networkScopeProvider = { "wifi:validated" },
+                persistenceEnabled = true,
+                writeScope = syncScope,
+            )
+            tracker.recordSuccess("ANDROID_VR", scope)
+            assertEquals(1, tracker.health("ANDROID_VR", scope).successes)
+
+            prefs.throwOnRead = IllegalStateException("corrupt read")
+            tracker.recordSuccess("ANDROID_VR", scope)
+            assertEquals(2, tracker.health("ANDROID_VR", scope).successes)
+        } finally {
+            syncScope.cancel()
+        }
+    }
+
     private class InMemorySharedPreferences : SharedPreferences {
         private val data = linkedMapOf<String, Any?>()
+        var failCommit: Boolean = false
+        var throwOnWrite: RuntimeException? = null
+        var throwOnRead: RuntimeException? = null
 
         override fun getAll(): MutableMap<String, *> = LinkedHashMap(data)
-        override fun getString(key: String?, defValue: String?): String? = (data[key] as? String) ?: defValue
+        override fun getString(key: String?, defValue: String?): String? {
+            throwOnRead?.let { throw it }
+            return (data[key] as? String) ?: defValue
+        }
         override fun getStringSet(key: String?, defValues: MutableSet<String>?): MutableSet<String>? = defValues
         override fun getInt(key: String?, defValue: Int): Int = (data[key] as? Int) ?: defValue
         override fun getLong(key: String?, defValue: Long): Long = (data[key] as? Long) ?: defValue
@@ -112,6 +204,8 @@ class ClientHealthTrackerTest {
             }
             override fun clear(): SharedPreferences.Editor = apply { clearAll = true }
             override fun commit(): Boolean {
+                throwOnWrite?.let { throw it }
+                if (failCommit) return false
                 if (clearAll) data.clear()
                 pending.forEach { (k, v) -> if (v == null) data.remove(k) else data[k] = v }
                 return true

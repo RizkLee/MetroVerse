@@ -372,7 +372,7 @@
     <string name="enable_scrobbling">Scrobbling-a gaitu</string>
     <string name="lastfm_now_playing">Bidali Orain Entzuten estatusa</string>
     <string name="last_fm_send_likes">Gustokoak eta Ez Gustokoak sinkronizatu</string>
-    <string name="last_fm_send_likes_description">Gustoko edo Ez Gustoko eman abestiei Last.fm-n Metrolisten hala egitean</string>
+    <string name="last_fm_send_likes_description">Gustoko edo Ez Gustoko eman abestiei Last.fm-n MetroVersen hala egitean</string>
     <string name="logging_in">Saioa hasten…</string>
     <string name="scrobbling_configuration">Scrobbling ezarpenak</string>
     <string name="scrobble_min_track_duration">(segunduak) baino luzeagoak diren abestiei scrobble egin</string>
@@ -425,10 +425,10 @@
     <string name="wrapped_top_song_listening_time">%d minutuz entzun duzu!</string>
     <string name="wrapped_total_artists_subtitle">egile ezberdin entzun dituzu!</string>
     <string name="wrapped_total_songs_subtitle">abesti ezberdin entzun dituzu!</string>
-    <string name="wrapped_intro_title">METROLIST</string>
+    <string name="wrapped_intro_title">METROVERSE</string>
     <string name="wrapped_intro_subtitle">aurten entzuten egon zarena ikusteko unea iritsi da…</string>
     <string name="wrapped_intro_button">goazen!</string>
-    <string name="wrapped_logo_content_description">Metrolist Logoa</string>
+    <string name="wrapped_logo_content_description">MetroVerse Logoa</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">ZURE WRAPPED-A PREST DAGO!</string>
     <string name="wrapped_ready_subtitle">Aurten maite izan duzuna ikusteko unea da…</string>
@@ -480,7 +480,7 @@
     <string name="plays">erreprodukzio</string>
     <string name="casting_to">%s-ra igortzen</string>
     <string name="progress_percent">%s%%-ko aurrerapena</string>
-    <string name="listening_to_metrolist">Metrolist entzuten</string>
+    <string name="listening_to_metrolist">MetroVerse entzuten</string>
     <string name="open">Ireki</string>
     <string name="failed_to_create_image">Irudia sortzean akatsa: %s</string>
     <string name="copied_title">Izenburua kopiatuta</string>
@@ -495,13 +495,13 @@
     <string name="view_channel">Kanala ikusi</string>
     <string name="album_art">Albumaren azala</string>
     <string name="no_song_playing">Ez dago abestirik erreproduzitzen</string>
-    <string name="tap_to_open">Sakatu Metrolist irekitzeko</string>
+    <string name="tap_to_open">Sakatu MetroVerse irekitzeko</string>
     <string name="previous">Aurrekoa</string>
     <string name="play_pause">Jo/Gelditu</string>
     <string name="next">Hurrengoa</string>
     <string name="like">Gustoko eman</string>
     <string name="not_playing">Ez dago abestirik erreproduzitzen</string>
-    <string name="tap_to_play">Sakatu Metrolist irekitzeko</string>
+    <string name="tap_to_play">Sakatu MetroVerse irekitzeko</string>
     <string name="widget_description">Musika-erreproduzitzaile widget-a, kontrolatzeko eginbideekin</string>
     <string name="turntable_widget_description">Erreproduzitzeko eta gustoko emateko eginibideak dituen musika widget borobila</string>
     <string name="widget_music_player">Musika Erreproduzigailua</string>

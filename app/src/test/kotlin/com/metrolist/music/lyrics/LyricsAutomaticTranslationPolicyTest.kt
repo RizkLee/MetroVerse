@@ -20,6 +20,47 @@ class LyricsAutomaticTranslationPolicyTest {
         assertFalse(shouldRequest(hasMatchingStoredTranslation = true))
         assertFalse(shouldRequest(translationInProgress = true))
         assertFalse(shouldRequest(automaticTranslationSuppressed = true))
+        assertFalse(shouldRequest(isNetworkAllowed = false))
+    }
+
+    @Test
+    fun `offline automatic translation skips remote endpoints but permits loopback custom endpoints`() {
+        assertTrue(isLoopbackAiEndpoint("http://localhost:11434/v1"))
+        assertTrue(isLoopbackAiEndpoint("http://127.0.0.1:8080/v1"))
+        assertTrue(isLoopbackAiEndpoint("http://[::1]:11434/v1"))
+        assertFalse(isLoopbackAiEndpoint("http://127.example.com/v1"))
+        assertFalse(isLoopbackAiEndpoint("http://127.999.0.1/v1"))
+        assertFalse(isLoopbackAiEndpoint("https://openrouter.ai/api/v1"))
+        assertFalse(isLoopbackAiEndpoint(""))
+
+        assertFalse(
+            isAutomaticTranslationNetworkAllowed(
+                isOnline = false,
+                provider = "OpenRouter",
+                baseUrl = "https://openrouter.ai/api/v1",
+            ),
+        )
+        assertFalse(
+            isAutomaticTranslationNetworkAllowed(
+                isOnline = false,
+                provider = "OpenRouter",
+                baseUrl = "http://localhost:11434/v1",
+            ),
+        )
+        assertTrue(
+            isAutomaticTranslationNetworkAllowed(
+                isOnline = false,
+                provider = "Custom",
+                baseUrl = "http://localhost:11434/v1",
+            ),
+        )
+        assertTrue(
+            isAutomaticTranslationNetworkAllowed(
+                isOnline = true,
+                provider = "OpenRouter",
+                baseUrl = "https://openrouter.ai/api/v1",
+            ),
+        )
     }
 
     @Test
@@ -172,6 +213,7 @@ class LyricsAutomaticTranslationPolicyTest {
         hasMatchingStoredTranslation: Boolean = false,
         translationInProgress: Boolean = false,
         automaticTranslationSuppressed: Boolean = false,
+        isNetworkAllowed: Boolean = true,
     ): Boolean =
         shouldRequestAutomaticLyricsTranslation(
             alwaysUseAiTranslation = alwaysEnabled,
@@ -182,5 +224,6 @@ class LyricsAutomaticTranslationPolicyTest {
             hasMatchingStoredTranslation = hasMatchingStoredTranslation,
             translationInProgress = translationInProgress,
             automaticTranslationSuppressed = automaticTranslationSuppressed,
+            isNetworkAllowed = isNetworkAllowed,
         )
 }

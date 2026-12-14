@@ -39,6 +39,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -68,90 +70,46 @@ import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-@Composable
-fun rememberAdjustedFontSize(
+/**
+ * Fits lyric text synchronously starting from the exact export point size so the preview card
+ * matches the rendered image instead of shrinking beneath arbitrary preview caps.
+ */
+private fun fitLyricsFontSizeSp(
     text: String,
     maxWidth: Dp,
     maxHeight: Dp,
     density: Density,
-    initialFontSize: TextUnit = 20.sp,
-    minFontSize: TextUnit = 14.sp,
-    style: TextStyle = TextStyle.Default,
-    textMeasurer: androidx.compose.ui.text.TextMeasurer? = null
+    initialFontSizeSp: Float,
+    minFontSizeSp: Float,
+    style: TextStyle,
+    textMeasurer: TextMeasurer,
 ): TextUnit {
-    val measurer = textMeasurer ?: rememberTextMeasurer()
-
-    var calculatedFontSize by remember(text, maxWidth, maxHeight, style, density) {
-        val initialSize = when {
-            text.length < 50 -> initialFontSize
-            text.length < 100 -> (initialFontSize.value * 0.8f).sp
-            text.length < 200 -> (initialFontSize.value * 0.6f).sp
-            else -> (initialFontSize.value * 0.5f).sp
-        }
-        mutableStateOf(initialSize)
+    if (text.isBlank()) return minFontSizeSp.sp
+    val startSize = initialFontSizeSp.coerceAtLeast(minFontSizeSp)
+    val maxWidthPx = with(density) { maxWidth.toPx() }.toInt()
+    val maxHeightPx = with(density) { maxHeight.toPx() }
+    if (maxWidthPx <= 0 || maxHeightPx <= 0f) {
+        return startSize.sp
     }
 
-    LaunchedEffect(text, maxWidth, maxHeight, density, style, initialFontSize, minFontSize) {
-        val targetWidthPx = with(density) { maxWidth.toPx() * 0.92f }
-        val targetHeightPx = with(density) { maxHeight.toPx() * 0.92f }
-        val textConstraints = Constraints(maxWidth = targetWidthPx.toInt().coerceAtLeast(1))
-        if (text.isBlank()) {
-            calculatedFontSize = minFontSize
-            return@LaunchedEffect
+    var candidate = startSize
+    while (candidate > minFontSizeSp) {
+        val candidateSp = candidate.sp
+        val result = textMeasurer.measure(
+            text = AnnotatedString(text),
+            style = style.copy(
+                fontSize = candidateSp,
+                lineHeight = candidateSp * LyricsShareLayout.LYRICS_LINE_HEIGHT_MULTIPLIER,
+            ),
+            constraints = Constraints(maxWidth = maxWidthPx),
+        )
+        if (result.size.height <= maxHeightPx + 0.5f && !result.didOverflowWidth) {
+            break
         }
-
-        if (text.length < 20) {
-            val largerSize = (initialFontSize.value * 1.1f).sp
-            val result = measurer.measure(
-                text = AnnotatedString(text),
-                style = style.copy(fontSize = largerSize, lineHeight = largerSize * 1.2f),
-                constraints = textConstraints,
-            )
-            if (result.size.width <= targetWidthPx && result.size.height <= targetHeightPx) {
-                calculatedFontSize = largerSize
-                return@LaunchedEffect
-            }
-        } else if (text.length < 30) {
-            val largerSize = (initialFontSize.value * 0.9f).sp
-            val result = measurer.measure(
-                text = AnnotatedString(text),
-                style = style.copy(fontSize = largerSize, lineHeight = largerSize * 1.2f),
-                constraints = textConstraints,
-            )
-            if (result.size.width <= targetWidthPx && result.size.height <= targetHeightPx) {
-                calculatedFontSize = largerSize
-                return@LaunchedEffect
-            }
-        }
-
-        var minSize = minFontSize.value
-        var maxSize = initialFontSize.value
-        var bestFit = minSize
-        var iterations = 0
-
-        while (minSize <= maxSize && iterations < 20) {
-            iterations++
-            val midSize = (minSize + maxSize) / 2
-            val midSizeSp = midSize.sp
-
-            val result = measurer.measure(
-                text = AnnotatedString(text),
-                style = style.copy(fontSize = midSizeSp, lineHeight = midSizeSp * 1.2f),
-                constraints = textConstraints,
-            )
-
-            if (result.size.width <= targetWidthPx && result.size.height <= targetHeightPx) {
-                bestFit = midSize
-                minSize = midSize + 0.5f
-            } else {
-                maxSize = midSize - 0.5f
-            }
-        }
-
-        calculatedFontSize = if (bestFit < minFontSize.value) minFontSize else bestFit.sp
+        candidate -= 0.5f
     }
 
-    return calculatedFontSize
+    return candidate.coerceAtLeast(minFontSizeSp).sp
 }
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
@@ -347,7 +305,7 @@ private fun LyricsImageCardContent(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 12.dp)
+                        .padding(bottom = LyricsShareLayout.HEADER_BOTTOM_PADDING.dp)
                 ) {
                     Image(
                         painter = painter,
@@ -383,11 +341,11 @@ private fun LyricsImageCardContent(
                     }
                 }
                 // Lyrics text (centered)
+                val artistNames = mediaMetadata.artists.joinToString { it.name }
                 BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
+                        .fillMaxWidth(),
                     contentAlignment = when (textAlign) {
                         TextAlign.Left, TextAlign.Start -> Alignment.CenterStart
                         TextAlign.Right, TextAlign.End -> Alignment.CenterEnd
@@ -400,34 +358,45 @@ private fun LyricsImageCardContent(
                         color = mainTextColor,
                         fontWeight = FontWeight.Bold,
                         textAlign = textAlign,
-                        letterSpacing = 0.005.em,
+                        letterSpacing = LyricsShareLayout.LYRICS_LETTER_SPACING.em,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
                     )
 
                     val textMeasurer = rememberTextMeasurer()
-                    val initialSize = when {
-                        lyricText.length < 50 -> 24.sp
-                        lyricText.length < 100 -> 20.sp
-                        lyricText.length < 200 -> 17.sp
-                        lyricText.length < 300 -> 15.sp
-                        else -> 13.sp
+                    val exportSizeSp = remember(mediaMetadata.title, artistNames, lyricText) {
+                        LyricsShareLayout.computeExportLyricsTextSizeSp(
+                            title = mediaMetadata.title,
+                            artist = artistNames,
+                            lyrics = lyricText,
+                        )
                     }
 
-                    val dynamicFontSize = rememberAdjustedFontSize(
-                        text = lyricText,
-                        maxWidth = availableWidth - 8.dp,
-                        maxHeight = availableHeight - 8.dp,
-                        density = density,
-                        initialFontSize = initialSize,
-                        minFontSize = LyricsShareLayout.MIN_LYRICS_TEXT_SIZE.sp,
-                        style = textStyle,
-                        textMeasurer = textMeasurer
-                    )
+                    val dynamicFontSize = remember(
+                        lyricText,
+                        availableWidth,
+                        availableHeight,
+                        density,
+                        exportSizeSp,
+                        textStyle,
+                        textMeasurer,
+                    ) {
+                        fitLyricsFontSizeSp(
+                            text = lyricText,
+                            maxWidth = availableWidth,
+                            maxHeight = availableHeight,
+                            density = density,
+                            initialFontSizeSp = exportSizeSp,
+                            minFontSizeSp = LyricsShareLayout.MIN_LYRICS_TEXT_SIZE,
+                            style = textStyle,
+                            textMeasurer = textMeasurer,
+                        )
+                    }
 
                     Text(
                         text = lyricText,
                         style = textStyle.copy(
                             fontSize = dynamicFontSize,
-                            lineHeight = dynamicFontSize.value.sp * 1.2f
+                            lineHeight = dynamicFontSize * LyricsShareLayout.LYRICS_LINE_HEIGHT_MULTIPLIER
                         ),
                         overflow = TextOverflow.Ellipsis,
                         textAlign = textAlign,
@@ -437,11 +406,13 @@ private fun LyricsImageCardContent(
                 // Footer
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = LyricsShareLayout.FOOTER_TOP_PADDING.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(LyricsShareLayout.FOOTER_LOGO_BOX_SIZE.dp)
                             .clip(RoundedCornerShape(50))
                             .background(secondaryColor),
                         contentAlignment = Alignment.Center

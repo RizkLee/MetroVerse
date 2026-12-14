@@ -191,7 +191,7 @@
     <string name="google_cast">Google Cast</string>
     <string name="google_cast_description">Audioübertragung auf Chromecast und andere Cast-fähige Geräte aktivieren</string>
     <string name="last_fm_send_likes">Likes/Dislikes synchronisieren</string>
-    <string name="last_fm_send_likes_description">Lieder bei Last.fm als „Gefällt mir“/„Gefällt mir nicht“ markieren, wenn sie in Metrolist als „Gefällt mir“/„Gefällt mir nicht“ markiert werden</string>
+    <string name="last_fm_send_likes_description">Lieder bei Last.fm als „Gefällt mir“/„Gefällt mir nicht“ markieren, wenn sie in MetroVerse als „Gefällt mir“/„Gefällt mir nicht“ markiert werden</string>
     <string name="logging_in">Anmelden…</string>
     <string name="hide_video_songs">Videosongs ausblenden</string>
     <string name="details_desc">Details zum Song anzeigen</string>
@@ -242,7 +242,7 @@
     <string name="wrapped_total_artists_title">Du hast dir angehört</string>
     <string name="wrapped_total_songs_title">Du hast dir angehört</string>
     <string name="wrapped_total_songs_subtitle">einzigartige Lieder!</string>
-    <string name="wrapped_intro_title">METROLIST</string>
+    <string name="wrapped_intro_title">METROVERSE</string>
     <string name="wrapped_intro_subtitle">Es ist an der Zeit, mal zu schauen, was du das ganze Jahr über gehört hast…</string>
     <string name="wrapped_intro_button">Auf geht\'s!</string>
     <string name="wrapped_ready_title">Dein Wrapped ist bereit!</string>
@@ -255,7 +255,7 @@
     <string name="wrapped_playlist_saved">Playlist gespeichert</string>
     <string name="casting_to">Übertragung auf %s</string>
     <string name="progress_percent">Fortschritt %s%%</string>
-    <string name="listening_to_metrolist">Metrolist hören</string>
+    <string name="listening_to_metrolist">MetroVerse hören</string>
     <string name="open">Öffnen</string>
     <string name="failed_to_create_image">Bild konnte nicht erstellt werden: %s</string>
     <string name="copied_title">Titel kopiert</string>
@@ -263,7 +263,7 @@
     <string name="error_playing">Wiedergabefehler</string>
     <string name="failed_to_parse_proxy">Die Proxy-URL konnte nicht analysiert werden.</string>
     <string name="wrapped_top_song_album_art_content_description">Albumcover</string>
-    <string name="wrapped_logo_content_description">Metrolist Logo</string>
+    <string name="wrapped_logo_content_description">MetroVerse Logo</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_top_artist_image_content_description">Bild des Top-Künstlers</string>
     <string name="wavy">Wellig</string>
@@ -283,7 +283,7 @@
     </plurals>
     <string name="system_equalizer">System-Equalizer</string>
     <string name="no_song_playing">Es wird kein Song abgespielt</string>
-    <string name="tap_to_open">Tippen, um Metrolist zu öffnen</string>
+    <string name="tap_to_open">Tippen, um MetroVerse zu öffnen</string>
     <string name="previous">Vorherige</string>
     <string name="play_pause">Wiedergabe/Pause</string>
     <string name="next">Weiter</string>
@@ -405,7 +405,7 @@
     <string name="crash_description">Ein unerwarteter Fehler ist aufgetreten. Bitte teile uns den Absturzbericht mit, damit wir das Problem beheben können.</string>
     <string name="crash_share_logs">Protokolle teilen</string>
     <string name="crash_share_title">Absturzbericht teilen</string>
-    <string name="crash_report_subject">Metrolist Absturzbericht</string>
+    <string name="crash_report_subject">MetroVerse Absturzbericht</string>
     <string name="crash_close">Schließen</string>
     <string name="crash_no_log">Kein Absturzprotokoll verfügbar</string>
     <string name="palette_dynamic">Dynamisch</string>
@@ -430,7 +430,7 @@
     <string name="cd_pure_black_mode">Reiner Schwarz-Modus</string>
     <string name="cd_palette_item">%1$s Palette</string>
     <string name="not_playing">Es wird kein Lied abgespielt</string>
-    <string name="tap_to_play">Tippen Sie hier, um Metrolist zu öffnen</string>
+    <string name="tap_to_play">Tippen Sie hier, um MetroVerse zu öffnen</string>
     <string name="widget_music_player">Musik-Player</string>
     <string name="widget_turntable">Drehscheibe</string>
     <string name="together">Gemeinsam</string>
@@ -482,7 +482,7 @@
     <string name="song_title_column">Spalte „Songtitel“</string>
     <string name="recently_converted">Kürzlich konvertiert</string>
     <string name="importing_csv">CSV importieren…</string>
-    <string name="play_on_app">Auf Metrolist abspielen</string>
+    <string name="play_on_app">Auf MetroVerse abspielen</string>
     <string name="listening">Hören…</string>
     <string name="continue_action">Weitermachen</string>
     <string name="enable">Aktivieren</string>
@@ -505,7 +505,7 @@
     <string name="lyrics_romanize_punjabi">Punjabi-Texte romanisieren</string>
     <string name="lyrics_romanize_as_main">Romanisierten Songtext als Haupttext anzeigen</string>
     <string name="ai_translation_literal_desc">Übersetzt den Sinn in die Zielsprache</string>
-    <string name="discord_information_warning">Metrolist sendet den aktuell abgespielten Titel an das Discord-Gateway, um deine Rich Presence zu aktualisieren. Alle Daten werden direkt von deinem Gerät an Discord übertragen – es sind keine Server von Drittanbietern beteiligt. Dein Token verbleibt auf deinem Gerät und wird niemals weitergegeben. Die Verwendung eines Benutzer-Tokens für Gateway-Verbindungen wird jedoch nicht offiziell unterstützt und kann gegen die Nutzungsbedingungen von Discord verstoßen. Handle nach eigenem Ermessen!</string>
+    <string name="discord_information_warning">MetroVerse sendet den aktuell abgespielten Titel an das Discord-Gateway, um deine Rich Presence zu aktualisieren. Alle Daten werden direkt von deinem Gerät an Discord übertragen – es sind keine Server von Drittanbietern beteiligt. Dein Token verbleibt auf deinem Gerät und wird niemals weitergegeben. Die Verwendung eines Benutzer-Tokens für Gateway-Verbindungen wird jedoch nicht offiziell unterstützt und kann gegen die Nutzungsbedingungen von Discord verstoßen. Handle nach eigenem Ermessen!</string>
     <string name="discord_activity_type">Aktivitätstyp</string>
     <string name="ai_translation_transcribed_desc">Wandelt die Aussprache in die Zielschrift um</string>
     <string name="ai_provider_help">API-Schlüssel abrufen</string>
@@ -614,7 +614,7 @@
     <string name="app_version_info">%1$s • %2$s</string>
     <string name="like_what_i_do">Gefällt dir meine Arbeit?</string>
     <string name="community_and_info">Community &amp; Info</string>
-    <string name="metrolist">METROLIST</string>
+    <string name="metrolist">METROVERSE</string>
     <string name="wanna_play_favorite_song">Möchten Sie ihr Lieblingslied spielen?</string>
     <string name="yeah">Ja!</string>
     <string name="stands_with_palestine">Dieses Projekt steht hinter Palästina 🇵🇸</string>
@@ -759,7 +759,7 @@
     <string name="recognition_notification_processing">Identifizierung…</string>
     <string name="recognition_notification_no_match">Keine Ergbnisse gefunden</string>
     <string name="recognition_notification_failed">Erkennung fehlgeschlagen</string>
-    <string name="listen_on_metrolist">Auf Metrolist hören</string>
+    <string name="listen_on_metrolist">Auf MetroVerse hören</string>
     <string name="android_auto">Android Auto</string>
     <string name="android_auto_visible_sections">Sichtbare Sektionen</string>
     <string name="android_auto_reorder_hint">Tippen Sie auf einen Abschnitt, um ihn zu aktivieren oder zu deaktivieren.\n\nHalten Sie den Ziehgriff gedrückt, um die Reihenfolge zu ändern. Der erste Abschnitt wird standardmäßig angezeigt.</string>
@@ -1081,6 +1081,13 @@
     <string name="app_icon">App-Symbol</string>
     <string name="app_icon_default">Standard</string>
     <string name="app_icon_piano_black">Pianoschwarz</string>
+    <string name="app_icon_bauhaus">Bauhaus</string>
+    <string name="app_icon_paper_strata">Papierschichten</string>
+    <string name="app_icon_rothko_field">Farbfeld</string>
+    <string name="app_icon_turner_mist">Morgennebel</string>
+    <string name="app_icon_impressionist_veil">Impressionismus</string>
+    <string name="app_icon_alabaster_fog">Alabasternebel</string>
+    <string name="app_icon_loom_tapestry">Webteppich</string>
     <string name="add_podcast_feed_description">Gib eine öffentliche RSS- oder Atom-Podcast-Feed-URL ein oder füge sie ein, um zu abonnieren.</string>
     <string name="podcast_feed_url_invalid">Gib eine gültige http://- oder https://-Feed-URL ein.</string>
     <string name="skip_played_podcast_episodes">Abgespielte Podcast-Folgen überspringen</string>
@@ -1092,4 +1099,8 @@
     <string name="podcast_hours_minutes_left">Noch %1$d Std. %2$d Min.</string>
     <string name="mark_as_played">Als abgespielt markieren</string>
     <string name="mark_as_unplayed">Als nicht abgespielt markieren</string>
+    <string name="update_preparing_download">Download wird vorbereitet…</string>
+    <string name="update_downloading_apk">Update wird heruntergeladen…</string>
+    <string name="update_verifying_apk">Paket wird überprüft…</string>
+    <string name="update_verifying_apk_desc">SHA-256-Prüfsumme und Signaturzertifikat werden geprüft</string>
 </resources>

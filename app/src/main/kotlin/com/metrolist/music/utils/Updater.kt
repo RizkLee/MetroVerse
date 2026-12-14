@@ -19,15 +19,27 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Locale
 
 private const val GITHUB_API_BASE = "https://api.github.com/repos/RizkLee/MetroVerse"
 private const val GITHUB_REPOSITORY = "https://github.com/RizkLee/MetroVerse"
@@ -35,7 +47,96 @@ private const val CHECK_INTERVAL_MILLIS = 2 * 60 * 60 * 1000L
 private const val MAX_APK_SIZE_BYTES = 100L * 1024L * 1024L
 private const val MAX_CHECKSUM_SIZE_BYTES = 128L * 1024L
 private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
+private const val PROGRESS_MIN_BYTES_STEP = 64L * 1024L
+private const val PROGRESS_MIN_INTERVAL_MS = 80L
 private val RELEASE_APK_PATTERN = Regex("^MetroVerse-(v.+)-(foss|gms)\\.apk$")
+
+sealed interface UpdateDownloadProgress {
+    data object Preparing : UpdateDownloadProgress
+
+    data class Downloading(
+        val bytesDownloaded: Long,
+        val totalBytes: Long,
+    ) : UpdateDownloadProgress {
+        val fraction: Float?
+            get() = computeUpdateDownloadFraction(bytesDownloaded, totalBytes)
+    }
+
+    data object Verifying : UpdateDownloadProgress
+}
+
+internal fun computeUpdateDownloadFraction(
+    bytesDownloaded: Long,
+    totalBytes: Long,
+): Float? {
+    if (totalBytes <= 0L) return null
+    return (bytesDownloaded.coerceAtLeast(0L).toDouble() / totalBytes.toDouble())
+        .toFloat()
+        .coerceIn(0f, 1f)
+}
+
+internal fun formatUpdateFileSize(bytes: Long): String {
+    val safeBytes = bytes.coerceAtLeast(0L)
+    return when {
+        safeBytes >= 1024L * 1024L -> String.format(Locale.US, "%.1f MB", safeBytes / (1024.0 * 1024.0))
+        safeBytes >= 1024L -> String.format(Locale.US, "%.0f KB", safeBytes / 1024.0)
+        else -> "$safeBytes B"
+    }
+}
+
+internal fun formatUpdateByteProgress(
+    bytesDownloaded: Long,
+    totalBytes: Long,
+): String =
+    if (totalBytes > 0L) {
+        "${formatUpdateFileSize(bytesDownloaded.coerceAtMost(totalBytes))} / ${formatUpdateFileSize(totalBytes)}"
+    } else {
+        formatUpdateFileSize(bytesDownloaded)
+    }
+
+internal suspend fun copyAndDigestStream(
+    input: InputStream,
+    output: OutputStream,
+    expectedSize: Long,
+    maxBytes: Long = MAX_APK_SIZE_BYTES,
+    minBytesInterval: Long = PROGRESS_MIN_BYTES_STEP,
+    minTimeIntervalMs: Long = PROGRESS_MIN_INTERVAL_MS,
+    clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
+    onProgress: (Long, Long) -> Unit = { _, _ -> },
+): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(16 * 1024)
+    var totalBytes = 0L
+    var lastReportedBytes = -1L
+    var lastReportedMs = clockMs() - minTimeIntervalMs
+
+    onProgress(0L, expectedSize)
+    lastReportedBytes = 0L
+
+    while (true) {
+        currentCoroutineContext().ensureActive()
+        val read = input.read(buffer)
+        if (read < 0) break
+        currentCoroutineContext().ensureActive()
+        totalBytes += read
+        check(totalBytes <= maxBytes) { "The downloaded APK exceeded the size limit" }
+        digest.update(buffer, 0, read)
+        output.write(buffer, 0, read)
+
+        val now = clockMs()
+        if (totalBytes - lastReportedBytes >= minBytesInterval || now - lastReportedMs >= minTimeIntervalMs) {
+            lastReportedBytes = totalBytes
+            lastReportedMs = now
+            onProgress(totalBytes, expectedSize)
+        }
+    }
+
+    if (totalBytes != lastReportedBytes) {
+        onProgress(totalBytes, expectedSize)
+    }
+    check(totalBytes == expectedSize) { "The downloaded APK size does not match the release" }
+    return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+}
 
 data class ReleaseInfo(
     val tagName: String,
@@ -135,6 +236,8 @@ private fun comparePrerelease(
 
 object Updater {
     private val client = HttpClient()
+    private val downloadMutex = Mutex()
+    private val disconnectScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private suspend fun <T> cancellableResult(block: suspend () -> T): Result<T> =
         try {
@@ -311,39 +414,54 @@ object Updater {
     suspend fun downloadAndVerifyUpdate(
         context: Context,
         releaseInfo: ReleaseInfo,
+        onProgress: (UpdateDownloadProgress) -> Unit = {},
     ): Result<File> =
         withContext(Dispatchers.IO) {
-            var partialFile: File? = null
-            try {
-                check(isSupportedBuild) { "Updates cannot be installed from this build" }
-                val asset = getAssetForCurrentVariant(releaseInfo) ?: error("No matching ${currentVariant()} APK was found")
-                check(asset.downloadUrl.startsWith("https://github.com/")) { "Unexpected update download host" }
-                check(asset.size in 1..MAX_APK_SIZE_BYTES) { "The update file size is invalid" }
+            downloadMutex.withLock {
+                var partialFile: File? = null
+                try {
+                    check(isSupportedBuild) { "Updates cannot be installed from this build" }
+                    val asset = getAssetForCurrentVariant(releaseInfo) ?: error("No matching ${currentVariant()} APK was found")
+                    check(asset.downloadUrl.startsWith("https://github.com/")) { "Unexpected update download host" }
+                    check(asset.size in 1..MAX_APK_SIZE_BYTES) { "The update file size is invalid" }
 
-                val checksumUrl = releaseInfo.checksumDownloadUrl ?: error("The release has no SHA-256 checksum file")
-                check(checksumUrl.startsWith("https://github.com/")) { "Unexpected checksum download host" }
-                val checksumText = readHttpsText(checksumUrl)
-                val expectedChecksum =
-                    parseSha256Checksum(checksumText, asset.name)
-                        ?: error("The release checksum does not contain ${asset.name}")
+                    val checksumUrl = releaseInfo.checksumDownloadUrl ?: error("The release has no SHA-256 checksum file")
+                    check(checksumUrl.startsWith("https://github.com/")) { "Unexpected checksum download host" }
+                    onProgress(UpdateDownloadProgress.Preparing)
+                    val checksumText = readHttpsText(checksumUrl)
+                    val expectedChecksum =
+                        parseSha256Checksum(checksumText, asset.name)
+                            ?: error("The release checksum does not contain ${asset.name}")
 
-                val updatesDirectory = File(context.cacheDir, "updates").apply { mkdirs() }
-                updatesDirectory.listFiles()?.forEach(File::delete)
-                val downloadingFile = File(updatesDirectory, "${asset.name}.part")
-                partialFile = downloadingFile
-                val finalFile = File(updatesDirectory, asset.name)
+                    val updatesDirectory = File(context.cacheDir, "updates").apply { mkdirs() }
+                    updatesDirectory.listFiles()?.forEach(File::delete)
+                    val downloadingFile = File.createTempFile("${asset.name}.", ".part", updatesDirectory)
+                    partialFile = downloadingFile
+                    val finalFile = File(updatesDirectory, asset.name)
 
-                val actualChecksum = downloadFile(asset.downloadUrl, downloadingFile, asset.size)
-                check(actualChecksum == expectedChecksum) { "The downloaded APK checksum does not match the release" }
-                verifyApkIdentity(context, downloadingFile)
-                check(downloadingFile.renameTo(finalFile)) { "The verified APK could not be finalized" }
-                Result.success(finalFile)
-            } catch (error: CancellationException) {
-                partialFile?.delete()
-                throw error
-            } catch (error: Exception) {
-                partialFile?.delete()
-                Result.failure(error)
+                    val actualChecksum =
+                        downloadFile(
+                            url = asset.downloadUrl,
+                            destination = downloadingFile,
+                            expectedSize = asset.size,
+                        ) { downloaded, total ->
+                            onProgress(UpdateDownloadProgress.Downloading(downloaded, total))
+                        }
+                    currentCoroutineContext().ensureActive()
+                    onProgress(UpdateDownloadProgress.Verifying)
+                    check(actualChecksum == expectedChecksum) { "The downloaded APK checksum does not match the release" }
+                    verifyApkIdentity(context, downloadingFile)
+                    currentCoroutineContext().ensureActive()
+                    check(downloadingFile.renameTo(finalFile)) { "The verified APK could not be finalized" }
+                    Result.success(finalFile)
+                } catch (error: CancellationException) {
+                    partialFile?.delete()
+                    throw error
+                } catch (error: Exception) {
+                    partialFile?.delete()
+                    currentCoroutineContext().ensureActive()
+                    Result.failure(error)
+                }
             }
         }
 
@@ -358,9 +476,19 @@ object Updater {
         }
     }
 
-    private fun readHttpsText(url: String): String {
+    private suspend fun attachCancellationDisconnect(connection: HttpURLConnection): DisposableHandle? =
+        currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause is CancellationException) {
+                // Dispatch off caller thread: UI cancel invokes completion on Main, which cannot disconnect TLS sockets.
+                disconnectScope.launch { runCatching { connection.disconnect() } }
+            }
+        }
+
+    private suspend fun readHttpsText(url: String): String {
         val connection = openConnection(url)
+        val cancelHandle = attachCancellationDisconnect(connection)
         return try {
+            currentCoroutineContext().ensureActive()
             check(connection.responseCode in 200..299) { "Download failed with HTTP ${connection.responseCode}" }
             check(connection.url.protocol.equals("https", ignoreCase = true)) { "The checksum download used an insecure redirect" }
             val reportedSize = connection.contentLengthLong
@@ -373,6 +501,7 @@ object Updater {
             connection.inputStream.buffered().use { input ->
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {
+                    currentCoroutineContext().ensureActive()
                     val read = input.read(buffer)
                     if (read < 0) break
                     totalBytes += read
@@ -382,17 +511,21 @@ object Updater {
             }
             output.toString(Charsets.UTF_8.name())
         } finally {
+            cancelHandle?.dispose()
             connection.disconnect()
         }
     }
 
-    private fun downloadFile(
+    private suspend fun downloadFile(
         url: String,
         destination: File,
         expectedSize: Long,
+        onProgress: (Long, Long) -> Unit,
     ): String {
         val connection = openConnection(url)
+        val cancelHandle = attachCancellationDisconnect(connection)
         return try {
+            currentCoroutineContext().ensureActive()
             check(connection.responseCode in 200..299) { "APK download failed with HTTP ${connection.responseCode}" }
             check(connection.url.protocol.equals("https", ignoreCase = true)) { "The APK download used an insecure redirect" }
             val reportedSize = connection.contentLengthLong
@@ -400,24 +533,18 @@ object Updater {
                 check(reportedSize <= MAX_APK_SIZE_BYTES) { "The downloaded APK is too large" }
             }
 
-            val digest = MessageDigest.getInstance("SHA-256")
-            var totalBytes = 0L
             connection.inputStream.buffered().use { input ->
                 destination.outputStream().buffered().use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        totalBytes += read
-                        check(totalBytes <= MAX_APK_SIZE_BYTES) { "The downloaded APK exceeded the size limit" }
-                        digest.update(buffer, 0, read)
-                        output.write(buffer, 0, read)
-                    }
+                    copyAndDigestStream(
+                        input = input,
+                        output = output,
+                        expectedSize = expectedSize,
+                        onProgress = onProgress,
+                    )
                 }
             }
-            check(totalBytes == expectedSize) { "The downloaded APK size does not match the release" }
-            digest.digest().joinToString("") { byte -> "%02x".format(byte) }
         } finally {
+            cancelHandle?.dispose()
             connection.disconnect()
         }
     }

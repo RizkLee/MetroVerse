@@ -6,6 +6,8 @@
 package com.metrolist.music.lyrics
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.LruCache
 import com.metrolist.innertube.YouTube
 import com.metrolist.music.betterlyrics.BetterLyrics
@@ -131,6 +133,7 @@ class SongwritersRepository internal constructor(
     private val fetchYouTubeSongwriters: suspend (String) -> Result<List<String>>,
     private val isBetterLyricsEnabled: () -> Boolean,
     private val fetchBetterLyricsSongwriters: suspend (MediaMetadata) -> List<String>,
+    private val isOnline: () -> Boolean = { true },
 ) {
     @Inject
     constructor(
@@ -149,6 +152,15 @@ class SongwritersRepository internal constructor(
                 duration = meta.duration,
                 album = meta.album?.title,
             )
+        },
+        isOnline = {
+            try {
+                val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            } catch (_: Exception) {
+                true
+            }
         },
     )
 
@@ -176,6 +188,7 @@ class SongwritersRepository internal constructor(
         val localeTag = localeTagProvider().ifBlank { "default" }
         val sessionKey = "$videoId|$localeTag"
         synchronized(cacheLock) { sessionCache.get(sessionKey) }?.let { return it }
+        if (!isOnline()) return emptyList()
 
         val newDeferred = CompletableDeferred<List<String>>()
         val existing = inFlight.putIfAbsent(sessionKey, newDeferred)

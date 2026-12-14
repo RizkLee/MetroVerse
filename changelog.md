@@ -2,6 +2,23 @@
 
 All notable MetroVerse-specific changes are recorded here. Upstream Metrolist history remains available in Git history.
 
+## 1.3.4 - 2026-12-14
+
+### Added
+
+- Add 7 artistic app icons in Appearance settings (`Bauhaus`, `Paper Strata`, `Color Field`, `Morning Mist`, `Impressionist`, `Alabaster Fog`, and `Loom Tapestry`) with a scrollable grid selector.
+- Add a live, cancellable APK download progress bar to the redesigned in-app update dialog.
+
+### Changed
+
+- Enable Animated covers (`1080p`), Apple Music artist images, and artist profile videos (`1080p`) by default for new installs and upgrades without overriding existing explicit choices.
+- Refine Apple Music lyrics transitions and sync upstream playback, Bluetooth resume, audio focus, Google Cast background playback, and offline lyrics/queue reliability improvements.
+- Unify user-visible app branding to `MetroVerse` across playback recognition, sharing, crash exports, Wrapped, and integrations.
+
+### Fixed
+
+- Fix the lyrics share-as-image preview showing undersized typography compared to the exported bitmap.
+
 ## 1.3.3 - 2026-12-11
 
 ### Added

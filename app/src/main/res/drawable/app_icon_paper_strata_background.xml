@@ -1,0 +1,67 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+
+    <!-- Layer 1 (Base, bottom-left): Deep espresso-burgundy -->
+    <path
+        android:fillColor="#36171B"
+        android:pathData="M0,0h432v432h-432z" />
+
+    <!-- Layer 2 soft shadow -->
+    <path
+        android:fillAlpha="0.22"
+        android:fillColor="#18080A"
+        android:pathData="M0,196 C44,210 68,242 82,296 C96,350 132,366 176,386 C206,400 224,416 236,432 L432,432 L432,0 L0,0 Z" />
+
+    <!-- Layer 2: Burnt terracotta -->
+    <path
+        android:fillColor="#A9412A"
+        android:pathData="M0,186 C48,198 74,234 88,288 C102,340 138,358 184,376 C214,388 232,408 244,432 L432,432 L432,0 L0,0 Z" />
+
+    <!-- Layer 3 soft shadows (layered for smooth tactile paper relief) -->
+    <path
+        android:fillAlpha="0.16"
+        android:fillColor="#2A0C08"
+        android:pathData="M0,98 C56,108 88,136 106,192 C124,248 164,274 222,302 C268,324 294,368 308,432 L432,432 L432,0 L0,0 Z" />
+    <path
+        android:fillAlpha="0.12"
+        android:fillColor="#2A0C08"
+        android:pathData="M0,93 C58,103 90,132 108,188 C126,244 166,270 224,298 C270,320 296,365 312,432 L432,432 L432,0 L0,0 Z" />
+
+    <!-- Layer 3: Warm sienna-clay -->
+    <path
+        android:fillColor="#D46D43"
+        android:pathData="M0,88 C60,98 92,126 112,184 C132,240 170,264 230,292 C276,314 302,360 318,432 L432,432 L432,0 L0,0 Z" />
+
+    <!-- Layer 4 soft shadows -->
+    <path
+        android:fillAlpha="0.16"
+        android:fillColor="#3A1808"
+        android:pathData="M88,0 C118,34 128,74 152,110 C180,152 246,154 282,196 C312,232 318,286 356,318 C382,340 408,348 432,354 L432,0 Z" />
+    <path
+        android:fillAlpha="0.12"
+        android:fillColor="#3A1808"
+        android:pathData="M93,0 C122,32 132,70 156,106 C184,148 250,150 286,192 C316,228 322,282 360,314 C386,336 410,344 432,350 L432,0 Z" />
+
+    <!-- Layer 4: Golden ochre-sand -->
+    <path
+        android:fillColor="#E4AE5E"
+        android:pathData="M98,0 C126,30 136,66 160,102 C188,144 254,146 290,188 C320,224 326,278 364,310 C388,330 412,338 432,344 L432,0 Z" />
+
+    <!-- Layer 5 soft shadows -->
+    <path
+        android:fillAlpha="0.15"
+        android:fillColor="#4A2B0E"
+        android:pathData="M160,0 C166,54 198,94 252,116 C306,138 332,162 350,214 C366,260 392,284 432,294 L432,0 Z" />
+    <path
+        android:fillAlpha="0.11"
+        android:fillColor="#4A2B0E"
+        android:pathData="M164,0 C170,50 202,90 256,112 C310,134 336,158 354,210 C370,256 394,280 432,290 L432,0 Z" />
+
+    <!-- Layer 5 (top-right): Warm parchment -->
+    <path
+        android:fillColor="#F2E4CB"
+        android:pathData="M168,0 C174,46 206,86 260,108 C314,130 340,154 358,206 C374,252 396,274 432,284 L432,0 Z" />
+</vector>

@@ -165,8 +165,8 @@ fun ArtistScreen(
     val showArtistDescription by rememberPreference(key = ShowArtistDescriptionKey, defaultValue = true)
     val showArtistSubscriberCount by rememberPreference(key = ShowArtistSubscriberCountKey, defaultValue = true)
     val showMonthlyListeners by rememberPreference(key = ShowMonthlyListenersKey, defaultValue = true)
-    val enableAppleMusicArtistImages by rememberPreference(key = EnableAppleMusicArtistImagesKey, defaultValue = false)
-    val enableAppleMusicArtistVideos by rememberPreference(key = EnableAppleMusicArtistVideosKey, defaultValue = false)
+    val enableAppleMusicArtistImages by rememberPreference(key = EnableAppleMusicArtistImagesKey, defaultValue = true)
+    val enableAppleMusicArtistVideos by rememberPreference(key = EnableAppleMusicArtistVideosKey, defaultValue = true)
     val disableAnimatedOnMobile by rememberPreference(key = DisableAnimatedArtworkOnMobileDataKey, defaultValue = false)
     val networkConnectivityObserver = LocalNetworkConnectivityObserver.current
     val isCellularState = networkConnectivityObserver?.isCellular?.collectAsStateWithLifecycle()

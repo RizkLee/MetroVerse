@@ -1,0 +1,5 @@
+- Added 7 artistic app icons in Appearance settings with a scrollable grid icon picker.
+- Enabled 1080p animated covers and Apple Music artist artwork/videos by default.
+- Redesigned the in-app update dialog with a live download progress bar.
+- Fixed lyrics image-share preview sizing and refined synced lyrics transitions.
+- Improved playback, audio focus, Google Cast stability, and unified MetroVerse naming.

@@ -7,8 +7,11 @@ package com.metrolist.music.ui.component
 
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,8 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,11 +59,13 @@ import com.metrolist.music.lyrics.LyricsEntry
 import com.metrolist.music.lyrics.WordTimestamp
 import com.metrolist.music.ui.component.lyrics.computeAppleDistanceScale
 import com.metrolist.music.ui.component.lyrics.formatWrittenByAnnotated
+import com.metrolist.music.ui.component.lyrics.words.APPLE_LYRICS_FADE_IN_MS
 import com.metrolist.music.ui.component.lyrics.words.APPLE_LYRICS_FADE_OUT_MS
 import com.metrolist.music.ui.component.lyrics.words.WordLevelLyrics
 import com.metrolist.music.ui.component.lyrics.words.isJoiningScript
 import com.metrolist.music.ui.component.lyrics.words.isRtlText
 import com.metrolist.music.ui.screens.settings.LyricsPosition
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -156,6 +163,7 @@ internal fun LyricsLine(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    appleScrollStaggerDelayMs: Int = 0,
 ) {
     val metroVerseBreathScale =
         if (animationStyle == LyricsAnimationStyle.METROVERSE) {
@@ -178,19 +186,34 @@ internal fun LyricsLine(
         }
     val appleScaleDelayMs =
         if (isAutoScrollEnabled && !isSelectionModeActive) {
-            (distance * appleScrollMotion.staggerDelayPerDistanceMs).coerceAtMost(appleScrollMotion.staggerDelayMaxMs)
+            appleScrollStaggerDelayMs
         } else {
             0
         }
-    val appleDistanceScale by animateFloatAsState(
-        targetValue = targetAppleScale,
-        animationSpec = tween(
-            durationMillis = appleScrollMotion.durationMs,
-            delayMillis = appleScaleDelayMs,
-            easing = FastOutSlowInEasing,
-        ),
-        label = "appleDistanceScale",
-    )
+    val appleScaleAnim = remember { Animatable(targetAppleScale) }
+    val latestAppleScaleDelayMs by rememberUpdatedState(appleScaleDelayMs)
+    LaunchedEffect(targetAppleScale, animationStyle) {
+        if (animationStyle != LyricsAnimationStyle.APPLE || item.isBackground) {
+            if (appleScaleAnim.value != 1f) appleScaleAnim.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (abs(appleScaleAnim.value - targetAppleScale) < 0.0005f) {
+            appleScaleAnim.snapTo(targetAppleScale)
+            return@LaunchedEffect
+        }
+        if (latestAppleScaleDelayMs > 0 && !appleScaleAnim.isRunning) {
+            delay(latestAppleScaleDelayMs.toLong())
+        }
+        appleScaleAnim.animateTo(
+            targetValue = targetAppleScale,
+            animationSpec = spring(
+                dampingRatio = appleScrollMotion.springDampingRatio,
+                stiffness = appleScrollMotion.springStiffness,
+                visibilityThreshold = 0.001f,
+            ),
+        )
+    }
+    val appleDistanceScale = appleScaleAnim.value
     val animatedBlurDp by animateFloatAsState(
         targetValue = progressiveBlurDp,
         animationSpec = tween(durationMillis = 300),
@@ -319,10 +342,16 @@ internal fun LyricsLine(
                         inactiveAlpha
                     }
 
-                val alphaDurationMs = if (isApple && !isActiveLine) APPLE_LYRICS_FADE_OUT_MS else 250
+                val alphaDurationMs =
+                    if (isApple) {
+                        if (isActiveLine) APPLE_LYRICS_FADE_IN_MS else APPLE_LYRICS_FADE_OUT_MS
+                    } else {
+                        250
+                    }
+                val alphaEasing = if (isApple) LinearOutSlowInEasing else FastOutSlowInEasing
                 val animatedAlpha by animateFloatAsState(
                     targetValue = targetAlpha,
-                    animationSpec = tween(durationMillis = alphaDurationMs, easing = FastOutSlowInEasing),
+                    animationSpec = tween(durationMillis = alphaDurationMs, easing = alphaEasing),
                     label = "lyricsLineAlpha",
                 )
                 val lineColor = expressiveAccent.copy(alpha = if (item.isBackground) focusedAlpha else animatedAlpha)
@@ -443,6 +472,7 @@ internal fun LyricsLine(
                             isBackground = item.isBackground,
                             focusedAlpha = { focusedAlpha },
                             textMeasurer = textMeasurer,
+                            inactiveRestAlpha = { if (item.isBackground) focusedAlpha else inactiveAlpha },
                             isPlaying = isPlaying,
                             playbackSpeed = playbackSpeed,
                             animationStyle = animationStyle,
@@ -450,7 +480,7 @@ internal fun LyricsLine(
                         )
                     } else {
                         val inactiveColor =
-                            if (isActiveLine) expressiveAccent else lineColor
+                            if (isApple || !isActiveLine) lineColor else expressiveAccent
                         AlphaSafeLyricText(
                             text = safeMainText,
                             style = lyricStyle,
@@ -471,10 +501,16 @@ internal fun LyricsLine(
                                 fontWeight = FontWeight.Normal,
                                 fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
                             )
+                        val targetRomAlpha = if (isActiveLine) 0.72f else 0.45f
+                        val animatedRomAlpha by animateFloatAsState(
+                            targetValue = targetRomAlpha,
+                            animationSpec = tween(durationMillis = alphaDurationMs, easing = alphaEasing),
+                            label = "lyricsRomanizedAlpha",
+                        )
                         AlphaSafeLyricText(
                             text = rom,
                             style = romStyle,
-                            color = expressiveAccent.copy(alpha = if (isActiveLine) 0.72f else 0.45f),
+                            color = expressiveAccent.copy(alpha = animatedRomAlpha),
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
@@ -494,10 +530,16 @@ internal fun LyricsLine(
                             fontWeight = FontWeight.Normal,
                             fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
                         )
+                    val targetTransAlpha = if (isActiveLine) 0.65f else 0.35f
+                    val animatedTransAlpha by animateFloatAsState(
+                        targetValue = targetTransAlpha,
+                        animationSpec = tween(durationMillis = alphaDurationMs, easing = alphaEasing),
+                        label = "lyricsTranslationAlpha",
+                    )
                     AlphaSafeLyricText(
                         text = trans,
                         style = transStyle,
-                        color = expressiveAccent.copy(alpha = if (isActiveLine) 0.65f else 0.35f),
+                        color = expressiveAccent.copy(alpha = animatedTransAlpha),
                         modifier =
                             Modifier
                                 .fillMaxWidth()

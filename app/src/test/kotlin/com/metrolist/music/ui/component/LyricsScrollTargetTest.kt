@@ -10,6 +10,8 @@ import com.metrolist.music.lyrics.LyricsEntry
 import com.metrolist.music.lyrics.LyricsUtils
 import com.metrolist.music.lyrics.WordTimestamp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LyricsScrollTargetTest {
@@ -176,7 +178,7 @@ class LyricsScrollTargetTest {
                 animationStyle = LyricsAnimationStyle.APPLE,
             ),
         )
-        // Line 1 duration is 500ms (< 900ms) -> capped at half duration (250ms).
+        // Line 1 duration is 500ms (< 600ms) -> capped at half duration (250ms).
         assertEquals(
             250L,
             computeLyricsScrollLookAheadMs(
@@ -186,9 +188,9 @@ class LyricsScrollTargetTest {
                 animationStyle = LyricsAnimationStyle.APPLE,
             ),
         )
-        // Line 3 duration is 200ms -> floored at 150ms.
+        // Line 3 duration is 200ms -> floored at 120ms.
         assertEquals(
-            150L,
+            120L,
             computeLyricsScrollLookAheadMs(
                 sampleLines,
                 currentAnchorIndex = 3,
@@ -237,12 +239,55 @@ class LyricsScrollTargetTest {
             assertEquals(LYRICS_SCROLL_ANIMATION_DURATION_LEGACY_MS, motion.durationMs)
             assertEquals(LYRICS_STAGGER_DELAY_PER_DISTANCE_MS, motion.staggerDelayPerDistanceMs)
             assertEquals(LYRICS_STAGGER_DELAY_MAX_LEGACY_MS, motion.staggerDelayMaxMs)
+            assertFalse(motion.useSpring)
         }
 
         val appleMotion = lyricsScrollMotionSpec(LyricsAnimationStyle.APPLE)
         assertEquals(LYRICS_SCROLL_ANIMATION_DURATION_APPLE_MS, appleMotion.durationMs)
-        assertEquals(LYRICS_STAGGER_DELAY_PER_DISTANCE_MS, appleMotion.staggerDelayPerDistanceMs)
+        assertEquals(APPLE_LYRICS_SCROLL_STAGGER_STEP_MS, appleMotion.staggerDelayPerDistanceMs)
         assertEquals(LYRICS_STAGGER_DELAY_MAX_APPLE_MS, appleMotion.staggerDelayMaxMs)
+        assertTrue(appleMotion.useSpring)
+        assertEquals(APPLE_LYRICS_SCROLL_SPRING_DAMPING, appleMotion.springDampingRatio, 1e-6f)
+        assertEquals(APPLE_LYRICS_SCROLL_SPRING_STIFFNESS, appleMotion.springStiffness, 1e-6f)
+    }
+
+    @Test
+    fun `computeAppleScrollStaggerDelayMs cascades in scroll direction and skips large jumps`() {
+        // Forward step (4 -> 5): already-passed lines leave first (0ms), focal & upcoming wave in.
+        assertEquals(0, computeAppleScrollStaggerDelayMs(listIndex = 3, activeListIndex = 5, previousActiveListIndex = 4))
+        assertEquals(0, computeAppleScrollStaggerDelayMs(listIndex = 4, activeListIndex = 5, previousActiveListIndex = 4))
+        assertEquals(APPLE_LYRICS_SCROLL_STAGGER_FOCAL_MS, computeAppleScrollStaggerDelayMs(listIndex = 5, activeListIndex = 5, previousActiveListIndex = 4))
+        assertEquals(
+            APPLE_LYRICS_SCROLL_STAGGER_FOCAL_MS + APPLE_LYRICS_SCROLL_STAGGER_STEP_MS,
+            computeAppleScrollStaggerDelayMs(listIndex = 6, activeListIndex = 5, previousActiveListIndex = 4),
+        )
+        assertEquals(
+            APPLE_LYRICS_SCROLL_STAGGER_MAX_MS,
+            computeAppleScrollStaggerDelayMs(listIndex = 15, activeListIndex = 5, previousActiveListIndex = 4),
+        )
+
+        // Backward step (5 -> 4): lines below drop immediately, focal & lines above follow.
+        assertEquals(0, computeAppleScrollStaggerDelayMs(listIndex = 5, activeListIndex = 4, previousActiveListIndex = 5))
+        assertEquals(APPLE_LYRICS_SCROLL_STAGGER_FOCAL_MS, computeAppleScrollStaggerDelayMs(listIndex = 4, activeListIndex = 4, previousActiveListIndex = 5))
+        assertEquals(
+            APPLE_LYRICS_SCROLL_STAGGER_FOCAL_MS + APPLE_LYRICS_SCROLL_STAGGER_STEP_MS,
+            computeAppleScrollStaggerDelayMs(listIndex = 3, activeListIndex = 4, previousActiveListIndex = 5),
+        )
+
+        // Large jump (> 3 rows) or unchanged anchor -> unified glide with 0ms stagger.
+        assertEquals(0, computeAppleScrollStaggerDelayMs(listIndex = 16, activeListIndex = 15, previousActiveListIndex = 4))
+        assertEquals(0, computeAppleScrollStaggerDelayMs(listIndex = 5, activeListIndex = 5, previousActiveListIndex = 5))
+    }
+
+    @Test
+    fun `resolveDisplayedActiveLineIndices lets finished main line dim while trailing bg vocal sings`() {
+        val sampleLines = listOf(
+            LyricsEntry(0L, "Main line", listOf(WordTimestamp("Main", 0.0, 1.0), WordTimestamp("line", 1.0, 2.0))),
+            LyricsEntry(1_800L, "(oooh)", listOf(WordTimestamp("(oooh)", 1.8, 3.2)), isBackground = true),
+        )
+        assertEquals(setOf(0, 1), resolveDisplayedActiveLineIndices(sampleLines, 1_900L))
+        // Once main line's last word finished at 2000ms, only bg vocal stays active.
+        assertEquals(setOf(1), resolveDisplayedActiveLineIndices(sampleLines, 2_300L))
     }
 
     private fun line(start: Long, endSeconds: Int, background: Boolean = false) =

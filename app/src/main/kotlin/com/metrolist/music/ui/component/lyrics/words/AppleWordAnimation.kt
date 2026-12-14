@@ -10,6 +10,7 @@ package com.metrolist.music.ui.component.lyrics.words
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -241,6 +242,7 @@ internal fun AppleWordAnimation(
     isBackground: Boolean,
     focusedAlpha: () -> Float,
     textMeasurer: TextMeasurer,
+    inactiveRestAlpha: () -> Float = focusedAlpha,
     isPlaying: Boolean = true,
     playbackSpeed: Float = 1f,
     prewarmMasks: Boolean = isActiveLine,
@@ -430,7 +432,7 @@ internal fun AppleWordAnimation(
             lineStartTime = lineStartTime,
             effectiveEndTimeMs = effectiveEndTimeMs,
             currentPositionProvider = { currentPositionProvider() },
-            isFinishingProvider = finishing,
+            reachedLineEnd = reachedLineEnd,
         )
 
         val heavyElevationIndices = remember(clusters) { clusters.indices.filter { clusters[it].isHeavy } }
@@ -471,7 +473,7 @@ internal fun AppleWordAnimation(
                                     1f,
                                     tween(
                                         durationMillis = (APPLE_LYRICS_RELEASE_SETTLE_MS / effectiveSpeed).toInt().coerceAtLeast(1),
-                                        easing = FastOutSlowInEasing,
+                                        easing = LinearOutSlowInEasing,
                                     ),
                                 )
                             }
@@ -506,7 +508,8 @@ internal fun AppleWordAnimation(
                 } else if (elevAnim.targetValue != targetElev || elevAnim.isRunning) {
                     withContext(FixedMotionDurationScale) {
                         val elevDuration = if (targetElev == 0f) APPLE_LYRICS_RELEASE_SETTLE_MS else 1000
-                        elevAnim.animateTo(targetElev, tween(durationMillis = elevDuration, easing = FastOutSlowInEasing))
+                        val elevEasing = if (targetElev == 0f) LinearOutSlowInEasing else FastOutSlowInEasing
+                        elevAnim.animateTo(targetElev, tween(durationMillis = elevDuration, easing = elevEasing))
                     }
                 }
             }
@@ -641,6 +644,7 @@ internal fun AppleWordAnimation(
         val sample = remember { EmphasisSample() }
         val litColorCache = remember { ColorAlphaCache() }
         val unlitColorCache = remember { ColorAlphaCache() }
+        val restColorCache = remember { ColorAlphaCache() }
         val pastBrushCache = remember { SolidColorCache() }
         val unlitBrushCache = remember { SolidColorCache() }
         val glowShadowTable = remember(fontSizePx) { GlowShadowTable(fontSizePx * 0.1f) }
@@ -715,16 +719,29 @@ internal fun AppleWordAnimation(
                 }
             val litColor = litColorCache.get(expressiveAccent, 1f)
             val unlitColor = unlitColorCache.get(expressiveAccent, focusedAlpha())
-            val pastColor = if (curColorState <= 0f) litColor else lerp(litColor, unlitColor, curColorState)
-            val lineColorValue = if (showActiveWipe) Color.Unspecified else lineColor()
+            val restColor = restColorCache.get(expressiveAccent, inactiveRestAlpha())
+            val pastColor = if (curColorState <= 0f) litColor else lerp(litColor, restColor, curColorState)
             val inactiveBrush =
                 if (!showActiveWipe) {
-                    SolidColor(lerp(lineColorValue, expressiveAccent, curSimpleState.coerceIn(0f, 1f)))
+                    val highlight =
+                        computeAppleInactiveHighlightStrength(
+                            reachedLineEnd = reachedLineEnd,
+                            colorState = curColorState,
+                            simpleState = curSimpleState,
+                        )
+                    SolidColor(if (highlight <= 0f) restColor else lerp(restColor, litColor, highlight))
                 } else {
                     null
                 }
 
-            val glowRetention = computeAppleGlowRetention(isActiveLine, showActiveWipe, curColorState, curSimpleState)
+            val glowRetention =
+                computeAppleGlowRetention(
+                    isActiveLine = isActiveLine,
+                    showActiveWipe = showActiveWipe,
+                    colorState = curColorState,
+                    simpleState = curSimpleState,
+                    reachedLineEnd = reachedLineEnd,
+                )
             val n = clusters.size
             var anyGlow = false
 

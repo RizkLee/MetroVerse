@@ -176,7 +176,7 @@
     <string name="lastfm_integration">Integrazione con Last.fm</string>
     <string name="swipe_song_to_remove">Scorri per rimuovere il brano dalla playlist</string>
     <string name="last_fm_send_likes">Sincronizza Mi piace e Non mi piace</string>
-    <string name="last_fm_send_likes_description">Mi piace o non mi piace di brani Last.fm quando ti piacciono o non ti piacciono in Metrolist</string>
+    <string name="last_fm_send_likes_description">Mi piace o non mi piace di brani Last.fm quando ti piacciono o non ti piacciono in MetroVerse</string>
     <string name="lyrics_romanize_chinese">Romanizza testo in cinese</string>
     <string name="google_cast">Google Cast</string>
     <string name="google_cast_description">Trasmetti audio a Chromecast e ad altri dispositivi abilitati per il Cast</string>
@@ -244,10 +244,10 @@
     <string name="wrapped_total_artists_subtitle">artisti unici!</string>
     <string name="wrapped_total_songs_title">Hai ascoltato</string>
     <string name="wrapped_total_songs_subtitle">Brani unici!</string>
-    <string name="wrapped_intro_title">METROLIST</string>
+    <string name="wrapped_intro_title">METROVERSE</string>
     <string name="wrapped_intro_subtitle">è ora di vedere cosa hai ascoltato per quest\'anno…</string>
     <string name="wrapped_intro_button">cominciamo!</string>
-    <string name="wrapped_logo_content_description">Logo di Metrolist</string>
+    <string name="wrapped_logo_content_description">Logo di MetroVerse</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">IL TUO WRAPPED È PRONTO!</string>
     <string name="wrapped_ready_subtitle">È ora di vedere cosa hai amato quest\'anno…</string>
@@ -259,7 +259,7 @@
     <string name="wrapped_playlist_saved">Playlist salvata</string>
     <string name="casting_to">Trasmissione a %s in corso</string>
     <string name="progress_percent">Progresso %s%%</string>
-    <string name="listening_to_metrolist">Ascoltando Metrolist</string>
+    <string name="listening_to_metrolist">Ascoltando MetroVerse</string>
     <string name="open">Apri</string>
     <string name="failed_to_create_image">Impossibile creare l\'immagine: %s</string>
     <string name="copied_title">Titolo copiato</string>
@@ -292,7 +292,7 @@
     <string name="system_equalizer">Equalizzatore di sistema</string>
     <string name="album_art">Copertina</string>
     <string name="no_song_playing">Nessun brano in riproduzione</string>
-    <string name="tap_to_open">Premi per aprire Metrolist</string>
+    <string name="tap_to_open">Premi per aprire MetroVerse</string>
     <string name="previous">Precedente</string>
     <string name="play_pause">Play/Pausa</string>
     <string name="next">Prossimo</string>
@@ -387,7 +387,7 @@
     <string name="crash_description">Si è verificato un errore inaspettato. Condividi il rapporto sugli arresti anomali per aiutarci a risolvere il problema</string>
     <string name="crash_share_logs">Condividi i registri</string>
     <string name="crash_share_title">Condividi rapporto di errore</string>
-    <string name="crash_report_subject">Rapporto di errore Metrolist</string>
+    <string name="crash_report_subject">Rapporto di errore MetroVerse</string>
     <string name="crash_close">Chiudi</string>
     <string name="crash_no_log">Nessun log di errore disponibile</string>
     <string name="palette_dynamic">Dinamico</string>
@@ -436,7 +436,7 @@
     <string name="user_blocked_by_host">Bloccato dall\'host</string>
     <string name="cd_system_mode">Modalità di sistema</string>
     <string name="not_playing">Nessun brano in riproduzione</string>
-    <string name="tap_to_play">Premi per aprire Metrolist</string>
+    <string name="tap_to_play">Premi per aprire MetroVerse</string>
     <string name="widget_music_player">Riproduttore Musicale</string>
     <string name="widget_turntable">Giradischi</string>
     <string name="together">Insieme</string>
@@ -486,7 +486,7 @@
     <string name="first_row_is_header">La prima riga è l\'intestazione</string>
     <string name="tap_to_recognize">Tocca per riconoscere</string>
     <string name="enable_high_refresh_rate">Abilita frequenza di aggiornamento elevata</string>
-    <string name="play_on_app">Riproduci su Metrolist</string>
+    <string name="play_on_app">Riproduci su MetroVerse</string>
     <string name="listening">In ascolto…</string>
     <string name="continue_action">Continua</string>
     <string name="enable">Attiva</string>
@@ -535,7 +535,7 @@
     <string name="discord_activity_watching">Guardando</string>
     <string name="discord_activity_listening">Ascoltando</string>
     <string name="discord_activity_playing">Riproducendo</string>
-    <string name="discord_information_warning">Metrolist utilizza l\'OAuth2 pubblico e le API gateway di Discord per condividere ciò che stai ascoltando. L\'autorizzazione avviene tramite una sessione nel browser locale che si chiude automaticamente dopo aver acquisito il codice — nulla viene inviato a server di terze parti. Il tuo token viene memorizzato su questo dispositivo nelle preferenze crittografate e non viene mai condiviso. Metrolist si connette direttamente a wss://gateway.discord.gg per pubblicare la tua attività e richiede solo l\'ambito minimo di applicazione necessario (sdk.social_layer_presence).</string>
+    <string name="discord_information_warning">MetroVerse utilizza l\'OAuth2 pubblico e le API gateway di Discord per condividere ciò che stai ascoltando. L\'autorizzazione avviene tramite una sessione nel browser locale che si chiude automaticamente dopo aver acquisito il codice — nulla viene inviato a server di terze parti. Il tuo token viene memorizzato su questo dispositivo nelle preferenze crittografate e non viene mai condiviso. MetroVerse si connette direttamente a wss://gateway.discord.gg per pubblicare la tua attività e richiede solo l\'ambito minimo di applicazione necessario (sdk.social_layer_presence).</string>
     <string name="player_background_solid">Solido</string>
     <string name="resume_on_bluetooth_connect">Riprendi dalla connessione Bluetooth</string>
     <string name="lyrics_romanize_hindi">Romanizza testo in Hindi</string>
@@ -609,7 +609,7 @@
     <string name="like_what_i_do">Ti piace quello che faccio?</string>
     <string name="buy_mo_a_coffee">Offrimi un caffè!</string>
     <string name="community_and_info">Comunità e Informazioni</string>
-    <string name="metrolist">METROLIST</string>
+    <string name="metrolist">METROVERSE</string>
     <string name="wanna_play_favorite_song">Vuoi riprodurre il loro brano preferito?</string>
     <string name="yeah">Sì!</string>
     <string name="stands_with_palestine">Questo progetto sostiene la Palestina 🇵🇸</string>
@@ -747,7 +747,7 @@
     <string name="copy_all_lyrics">Copia tutti i testi</string>
     <string name="change">Modifica</string>
     <string name="ai_system_prompt">Prompt di sistema</string>
-    <string name="listen_on_metrolist">Ascolta su Metrolist</string>
+    <string name="listen_on_metrolist">Ascolta su MetroVerse</string>
     <string name="android_auto">Android Auto</string>
     <string name="android_auto_visible_sections">Sezioni visibili</string>
     <string name="android_auto_youtube_playlists">Mostra le playlist suggerite da YouTube</string>
@@ -1081,6 +1081,13 @@
     <string name="app_icon">Icona dell\'app</string>
     <string name="app_icon_default">Predefinita</string>
     <string name="app_icon_piano_black">Nero pianoforte</string>
+    <string name="app_icon_bauhaus">Bauhaus</string>
+    <string name="app_icon_paper_strata">Strati di carta</string>
+    <string name="app_icon_rothko_field">Campo cromatico</string>
+    <string name="app_icon_turner_mist">Nebbia mattutina</string>
+    <string name="app_icon_impressionist_veil">Impressionista</string>
+    <string name="app_icon_alabaster_fog">Nebbia alabastro</string>
+    <string name="app_icon_loom_tapestry">Arazzo tessuto</string>
     <string name="add_podcast_feed_description">Inserisci o incolla l\'URL di un feed podcast RSS o Atom pubblico per iscriverti.</string>
     <string name="podcast_feed_url_invalid">Inserisci un URL di feed http:// o https:// valido.</string>
     <string name="skip_played_podcast_episodes">Salta gli episodi ascoltati</string>
@@ -1092,4 +1099,8 @@
     <string name="podcast_hours_minutes_left">%1$d h %2$d min rimasti</string>
     <string name="mark_as_played">Segna come ascoltato</string>
     <string name="mark_as_unplayed">Segna come non ascoltato</string>
+    <string name="update_preparing_download">Preparazione del download…</string>
+    <string name="update_downloading_apk">Download dell\'aggiornamento…</string>
+    <string name="update_verifying_apk">Verifica del pacchetto…</string>
+    <string name="update_verifying_apk_desc">Controllo checksum SHA-256 e certificato di firma</string>
 </resources>

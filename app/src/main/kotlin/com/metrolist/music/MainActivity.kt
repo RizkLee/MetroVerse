@@ -142,6 +142,7 @@ import com.metrolist.music.constants.AppLanguageKey
 import com.metrolist.music.constants.AppUsageMode
 import com.metrolist.music.constants.AppUsageModeKey
 import com.metrolist.music.constants.DarkModeKey
+import com.metrolist.music.constants.AppleMusicArtworkDefaultsV134MigratedKey
 import com.metrolist.music.constants.DefaultOpenTabKey
 import com.metrolist.music.constants.DisableScreenshotKey
 import com.metrolist.music.constants.DynamicThemeKey
@@ -169,6 +170,7 @@ import com.metrolist.music.constants.SlimNavBarKey
 import com.metrolist.music.constants.StopMusicOnTaskClearKey
 import com.metrolist.music.constants.UsageModeOnboardingCompletedKey
 import com.metrolist.music.constants.applyAppUsageMode
+import com.metrolist.music.constants.migrateAppleMusicArtworkDefaultsIfNeeded
 import com.metrolist.music.constants.migrateLyricsAnimationStyleDefaultIfNeeded
 import com.metrolist.music.constants.resolveAppUsageMode
 import com.metrolist.music.db.MusicDatabase
@@ -441,14 +443,18 @@ class MainActivity : ComponentActivity() {
                 }
         }
 
-        // Ensure Apple Music is enabled as the default lyrics animation style for all installs
-        // (fresh installs, legacy 1.2.x upgrades, and prior 1.3.0 builds auto-pinned to MetroVerse).
+        // Ensure Apple Music defaults (lyrics animation style + artwork covers/artist media) are applied
+        // cleanly for fresh installs and existing upgrades while respecting explicit user choices.
         val initialPrefs =
             runBlocking(Dispatchers.IO) {
                 val current = dataStore.data.first()
-                if (current[LyricsAnimationStyleAppleDefaultMigratedKey] != true) {
+                if (
+                    current[LyricsAnimationStyleAppleDefaultMigratedKey] != true ||
+                    current[AppleMusicArtworkDefaultsV134MigratedKey] != true
+                ) {
                     safeDataStoreEdit { settings ->
                         migrateLyricsAnimationStyleDefaultIfNeeded(settings)
+                        migrateAppleMusicArtworkDefaultsIfNeeded(settings)
                     }
                     dataStore.data.first()
                 } else {

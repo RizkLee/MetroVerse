@@ -188,7 +188,7 @@ object ComposeToImage {
 
             // --- Header Section ---
             val coverArtSize = LyricsShareLayout.COVER_SIZE * scale
-            val headerBottomPadding = 12f * scale
+            val headerBottomPadding = LyricsShareLayout.HEADER_BOTTOM_PADDING * scale
 
             val coverCornerRadius = 3f * scale
             coverArtBitmap?.let {
@@ -262,7 +262,7 @@ object ComposeToImage {
             canvas.restore()
 
             // --- Footer Section ---
-            val logoBoxSize = 22f * scale
+            val logoBoxSize = LyricsShareLayout.FOOTER_LOGO_BOX_SIZE * scale
             val logoIconSize = 16f * scale
             val footerY = imageHeight - padding - logoBoxSize
 
@@ -314,48 +314,33 @@ object ComposeToImage {
             // --- Lyrics Section ---
             // Calculate available space
             val lyricsTop = maxOf(padding + coverArtSize, titleY + headerTextHeight) + headerBottomPadding
-            val lyricsBottom = footerY - (12f * scale) // Add some padding above footer
+            val lyricsBottom = footerY - (LyricsShareLayout.FOOTER_TOP_PADDING * scale) // Add padding above footer
             val lyricsHeight = lyricsBottom - lyricsTop
             val lyricsWidth = imageWidth - (padding * 2)
+
+            val lyricsTextSize =
+                LyricsShareLayout.computeLyricsTextSizeSp(
+                    lyrics = lyrics,
+                    lyricsWidthPx = lyricsWidth,
+                    lyricsHeightPx = lyricsHeight,
+                    densityScale = scale,
+                    alignment = lyricsAlignment,
+                ) * scale
 
             val lyricsPaint =
                 TextPaint().apply {
                     color = mainTextColor
                     typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    textSize = lyricsTextSize
                     isAntiAlias = true
-                    letterSpacing = 0.005f
+                    letterSpacing = LyricsShareLayout.LYRICS_LETTER_SPACING
                 }
 
-            // Adaptive font size calculation
-            // Start with a large size (e.g. 50sp equivalent) and scale down until it fits
-            var lyricsTextSize = 50f * scale
-            val minLyricsSize = LyricsShareLayout.MIN_LYRICS_TEXT_SIZE * scale
-            var lyricsLayout: StaticLayout
-
-            while (lyricsTextSize > minLyricsSize) {
-                lyricsPaint.textSize = lyricsTextSize
-                lyricsLayout =
-                    StaticLayout.Builder
-                        .obtain(lyrics, 0, lyrics.length, lyricsPaint, lyricsWidth.toInt())
-                        .setAlignment(lyricsAlignment)
-                        .setLineSpacing(0f, 1.2f)
-                        .setIncludePad(false)
-                        .build()
-
-                if (lyricsLayout.height <= lyricsHeight) {
-                    break
-                }
-
-                lyricsTextSize -= 1f * scale // Decrease by ~1sp equivalent steps
-            }
-
-            // One final rebuild with the determined size
-            lyricsPaint.textSize = lyricsTextSize
-            lyricsLayout =
+            var lyricsLayout =
                 StaticLayout.Builder
                     .obtain(lyrics, 0, lyrics.length, lyricsPaint, lyricsWidth.toInt())
                     .setAlignment(lyricsAlignment)
-                    .setLineSpacing(0f, 1.2f)
+                    .setLineSpacing(0f, LyricsShareLayout.LYRICS_LINE_HEIGHT_MULTIPLIER)
                     .setIncludePad(false)
                     .build()
 
@@ -366,7 +351,7 @@ object ComposeToImage {
                 lyricsLayout = StaticLayout.Builder
                     .obtain(lyrics, 0, lyrics.length, lyricsPaint, lyricsWidth.toInt())
                     .setAlignment(lyricsAlignment)
-                    .setLineSpacing(0f, 1.2f)
+                    .setLineSpacing(0f, LyricsShareLayout.LYRICS_LINE_HEIGHT_MULTIPLIER)
                     .setIncludePad(false)
                     .setMaxLines(visibleLines)
                     .setEllipsize(android.text.TextUtils.TruncateAt.END)
@@ -618,7 +603,7 @@ object ComposeToImage {
                 ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, "$fileName.png")
                     put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Metrolist")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MetroVerse")
                 }
             val uri =
                 context.contentResolver.insert(

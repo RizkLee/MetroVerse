@@ -145,10 +145,11 @@ fun AddToPlaylistDialog(
         }
         val ids = songIds ?: return@LaunchedEffect
         withContext(Dispatchers.IO) {
-            playlistsContainingSong = playlists
-                .filter { database.playlistDuplicates(it.id, ids).isNotEmpty() }
-                .map { it.id }
-                .toSet()
+            playlistsContainingSong =
+                database.playlistsContainingAnySong(
+                    playlistIds = playlists.map { it.id },
+                    songIds = ids,
+                )
         }
     }
 

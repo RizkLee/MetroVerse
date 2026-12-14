@@ -178,7 +178,7 @@
     <string name="scrobble_delay_minutes">Задержка скробблинга (в минутах)</string>
     <string name="swipe_song_to_remove">Свайп - удалить трек из плейлиста</string>
     <string name="last_fm_send_likes">Синхронизировать отметки «Нравится»</string>
-    <string name="last_fm_send_likes_description">Добавлять или убирать отметку «Любимое» на Last.fm, когда ставится или снимается отметка «Нравится» в Metrolist</string>
+    <string name="last_fm_send_likes_description">Добавлять или убирать отметку «Любимое» на Last.fm, когда ставится или снимается отметка «Нравится» в MetroVerse</string>
     <string name="lyrics_romanize_chinese">Романизировать тексты на китайском</string>
     <string name="google_cast">Google Cast</string>
     <string name="google_cast_description">Трансляция звука на Chromecast и другие устройства с поддержкой Cast</string>
@@ -248,10 +248,10 @@
     <string name="wrapped_total_artists_subtitle">уникальных исполнителей!</string>
     <string name="wrapped_total_songs_title">Вы послушали</string>
     <string name="wrapped_total_songs_subtitle">уникальных треков!</string>
-    <string name="wrapped_intro_title">METROLIST</string>
+    <string name="wrapped_intro_title">METROVERSE</string>
     <string name="wrapped_intro_subtitle">пришло время узнать, что вы слушали весь этот год…</string>
     <string name="wrapped_intro_button">поехали!</string>
-    <string name="wrapped_logo_content_description">Логотип Metrolist</string>
+    <string name="wrapped_logo_content_description">Логотип MetroVerse</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">ВАШ WRAPPED ГОТОВ!</string>
     <string name="wrapped_ready_subtitle">Время узнать, что вам понравилось за весь этот год…</string>
@@ -263,7 +263,7 @@
     <string name="wrapped_playlist_saved">Плейлист сохранён</string>
     <string name="casting_to">Трансляция на %s</string>
     <string name="progress_percent">Прогресс %s%%</string>
-    <string name="listening_to_metrolist">Слушает Metrolist</string>
+    <string name="listening_to_metrolist">Слушает MetroVerse</string>
     <string name="open">Открыть</string>
     <string name="failed_to_create_image">Не удалось создать изображение: %s</string>
     <string name="copied_title">Название скопировано</string>
@@ -295,7 +295,7 @@
     <string name="pause_music_when_media_is_muted">Останавливать воспроизведение при отключении звука</string>
     <string name="no_song_playing">Сейчас ничего не играет</string>
     <string name="album_art">Обложка альбома</string>
-    <string name="tap_to_open">Нажмите, чтобы открыть Metrolist</string>
+    <string name="tap_to_open">Нажмите, чтобы открыть MetroVerse</string>
     <string name="previous">Предыдущий</string>
     <string name="play_pause">Играть/Пауза</string>
     <string name="next">Следующий</string>
@@ -391,7 +391,7 @@
     <string name="crash_description">Произошла непредвиденная ошибка. Пожалуйста, отправьте отчет о сбое, чтобы помочь нам устранить проблему</string>
     <string name="crash_share_logs">Поделиться логами</string>
     <string name="crash_share_title">Поделиться отчетом о сбое</string>
-    <string name="crash_report_subject">Отчет о сбое Metrolist</string>
+    <string name="crash_report_subject">Отчет о сбое MetroVerse</string>
     <string name="crash_close">Закрыть</string>
     <string name="crash_no_log">Лог сбоя недоступен</string>
     <string name="palette_dynamic">Динамическая</string>
@@ -440,7 +440,7 @@
     <string name="unblock">Разблокировать</string>
     <string name="user_blocked_by_host">Заблокирован ведущим</string>
     <string name="not_playing">Ничего не играет</string>
-    <string name="tap_to_play">Нажмите, чтобы открыть Metrolist</string>
+    <string name="tap_to_play">Нажмите, чтобы открыть MetroVerse</string>
     <string name="widget_music_player">Музыкальный плеер</string>
     <string name="widget_turntable">Виниловый проигрыватель</string>
     <string name="together">Вместе</string>
@@ -490,7 +490,7 @@
     <string name="song_title_column">Столбец названия трека</string>
     <string name="recently_converted">Недавно конвертированные</string>
     <string name="importing_csv">Импорт CSV…</string>
-    <string name="play_on_app">Играть в Metrolist</string>
+    <string name="play_on_app">Играть в MetroVerse</string>
     <string name="listening">Слушаем…</string>
     <string name="continue_action">Продолжить</string>
     <string name="enable">Включить</string>
@@ -536,7 +536,7 @@
     <string name="discord_buttons">Кнопки</string>
     <string name="discord_button_1">Кнопка 1</string>
     <string name="discord_button_2">Кнопка 2</string>
-    <string name="discord_information_warning">Metrolist использует публичные API OAuth2 и Gateway от Discord, чтобы делиться тем, что вы слушаете. Авторизация происходит через локальную сессию браузера, которая автоматически закрывается после получения кода — никакие данные не отправляются на сторонние серверы. Ваш токен хранится на этом устройстве в зашифрованных настройках и никуда не передается. Metrolist подключается напрямую к wss://gateway.discord.gg для публикации вашей активности и запрашивает только минимально необходимые разрешения (sdk.social_layer_presence).</string>
+    <string name="discord_information_warning">MetroVerse использует публичные API OAuth2 и Gateway от Discord, чтобы делиться тем, что вы слушаете. Авторизация происходит через локальную сессию браузера, которая автоматически закрывается после получения кода — никакие данные не отправляются на сторонние серверы. Ваш токен хранится на этом устройстве в зашифрованных настройках и никуда не передается. MetroVerse подключается напрямую к wss://gateway.discord.gg для публикации вашей активности и запрашивает только минимально необходимые разрешения (sdk.social_layer_presence).</string>
     <string name="discord_activity_type">Тип активности</string>
     <string name="discord_activity_name">Название активности</string>
     <string name="discord_advanced_mode">Расширенный режим</string>
@@ -615,7 +615,7 @@
     <string name="like_what_i_do">Нравится то, что я делаю?</string>
     <string name="buy_mo_a_coffee">Угостить меня кофе!</string>
     <string name="community_and_info">Сообщество и информация</string>
-    <string name="metrolist">METROLIST</string>
+    <string name="metrolist">METROVERSE</string>
     <string name="wanna_play_favorite_song">Включить его любимую песню?</string>
     <string name="yeah">Да!</string>
     <string name="stands_with_palestine">Этот проект поддерживает Палестину 🇵🇸</string>
@@ -776,7 +776,7 @@
     <string name="recognition_notification_processing">Определяем…</string>
     <string name="recognition_notification_no_match">Совпадений не найдено</string>
     <string name="recognition_notification_failed">Не удалось распознать</string>
-    <string name="listen_on_metrolist">Слушать в Metrolist</string>
+    <string name="listen_on_metrolist">Слушать в MetroVerse</string>
     <string name="android_auto">Android Auto</string>
     <string name="android_auto_visible_sections">Видимые разделы</string>
     <string name="android_auto_reorder_hint">Нажмите на раздел, чтобы включить или отключить его.\nУдерживайте значок перетаскивания, чтобы изменить порядок. Первый раздел будет отображаться по умолчанию</string>
@@ -1095,6 +1095,13 @@
     <string name="app_icon">Значок приложения</string>
     <string name="app_icon_default">По умолчанию</string>
     <string name="app_icon_piano_black">Чёрные клавиши</string>
+    <string name="app_icon_bauhaus">Баухаус</string>
+    <string name="app_icon_paper_strata">Бумажные слои</string>
+    <string name="app_icon_rothko_field">Цветовое поле</string>
+    <string name="app_icon_turner_mist">Утренний туман</string>
+    <string name="app_icon_impressionist_veil">Импрессионизм</string>
+    <string name="app_icon_alabaster_fog">Алебастровый туман</string>
+    <string name="app_icon_loom_tapestry">Гобелен</string>
     <string name="add_podcast_feed_description">Введите или вставьте URL публичной RSS- или Atom-ленты подкаста, чтобы подписаться.</string>
     <string name="podcast_feed_url_invalid">Введите корректный URL ленты с http:// или https://.</string>
     <string name="skip_played_podcast_episodes">Пропускать прослушанные выпуски</string>
@@ -1106,4 +1113,8 @@
     <string name="podcast_hours_minutes_left">Осталось %1$d ч %2$d мин</string>
     <string name="mark_as_played">Отметить как прослушанный</string>
     <string name="mark_as_unplayed">Отметить как непрослушанный</string>
+    <string name="update_preparing_download">Подготовка загрузки…</string>
+    <string name="update_downloading_apk">Загрузка обновления…</string>
+    <string name="update_verifying_apk">Проверка пакета…</string>
+    <string name="update_verifying_apk_desc">Проверка контрольной суммы SHA-256 и сертификата подписи</string>
 </resources>

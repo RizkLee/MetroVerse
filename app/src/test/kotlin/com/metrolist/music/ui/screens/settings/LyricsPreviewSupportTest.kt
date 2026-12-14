@@ -123,26 +123,26 @@ class LyricsPreviewSupportTest {
             LyricsEntry(2_000L, "Quick!", listOf(WordTimestamp("Quick!", 2.0, 2.5))),
             LyricsEntry(2_550L, "Following chorus line", listOf(WordTimestamp("Following", 2.55, 4.5))),
         )
-        // Frame at 1_600ms (with 450ms look-ahead from active line 0 -> 2_050ms enters ultra-short line 1).
+        // Frame at 1_750ms (with 300ms look-ahead from active line 0 -> 2_050ms enters ultra-short line 1).
         val enteredShortLine =
             resolvePreviewScrollAnchorIndex(
                 lines = lines,
                 currentHighlightIndex = 0,
                 previousScrollAnchorIndex = 0,
-                effectivePositionMs = 1_600L,
-                previousPositionMs = 1_550L,
+                effectivePositionMs = 1_750L,
+                previousPositionMs = 1_700L,
                 hasWordTimings = true,
             )
         assertEquals(1, enteredShortLine)
 
-        // Frame at 1_900ms while still on line 0: 1_900 + 450 = 2_350ms (< 2_550ms), stays monotonic on line 1.
+        // Frame at 1_900ms while still on line 0: 1_900 + 300 = 2_200ms (< 2_550ms), stays monotonic on line 1.
         val stayedOnShortLine =
             resolvePreviewScrollAnchorIndex(
                 lines = lines,
                 currentHighlightIndex = 0,
                 previousScrollAnchorIndex = enteredShortLine,
                 effectivePositionMs = 1_900L,
-                previousPositionMs = 1_600L,
+                previousPositionMs = 1_750L,
                 hasWordTimings = true,
             )
         assertEquals(1, stayedOnShortLine)
@@ -188,17 +188,17 @@ class LyricsPreviewSupportTest {
     fun `preview scroll anchor respects style-specific look-ahead between Apple Music and MetroVerse`() {
         val sample = buildPreviewLyricsSample()
         // Line 0 word ends at 2_050ms; line 1 starts at 2_200ms.
-        // At 1_800ms (400ms before line 1):
-        // - Apple Music uses 450ms look-ahead (1_800 + 450 = 2_250ms >= 2_200ms) -> scrolls early to line 1.
-        // - MetroVerse uses 0ms word look-ahead (1_800 + 0 = 1_800ms < 2_200ms) -> stays on line 0 until line 1 starts.
+        // At 1_950ms (250ms before line 1):
+        // - Apple Music uses 300ms look-ahead (1_950 + 300 = 2_250ms >= 2_200ms) -> scrolls early to line 1.
+        // - MetroVerse uses 0ms word look-ahead (1_950 + 0 = 1_950ms < 2_200ms) -> stays on line 0 until line 1 starts.
         assertEquals(
             1,
             resolvePreviewScrollAnchorIndex(
                 lines = sample,
                 currentHighlightIndex = 0,
                 previousScrollAnchorIndex = 0,
-                effectivePositionMs = 1_800L,
-                previousPositionMs = 1_750L,
+                effectivePositionMs = 1_950L,
+                previousPositionMs = 1_900L,
                 hasWordTimings = true,
                 animationStyle = LyricsAnimationStyle.APPLE,
             ),
@@ -209,8 +209,8 @@ class LyricsPreviewSupportTest {
                 lines = sample,
                 currentHighlightIndex = 0,
                 previousScrollAnchorIndex = 0,
-                effectivePositionMs = 1_800L,
-                previousPositionMs = 1_750L,
+                effectivePositionMs = 1_950L,
+                previousPositionMs = 1_900L,
                 hasWordTimings = true,
                 animationStyle = LyricsAnimationStyle.METROVERSE,
             ),
@@ -222,7 +222,7 @@ class LyricsPreviewSupportTest {
                 currentHighlightIndex = 1,
                 previousScrollAnchorIndex = 0,
                 effectivePositionMs = 2_200L,
-                previousPositionMs = 1_800L,
+                previousPositionMs = 1_950L,
                 hasWordTimings = true,
                 animationStyle = LyricsAnimationStyle.METROVERSE,
             ),

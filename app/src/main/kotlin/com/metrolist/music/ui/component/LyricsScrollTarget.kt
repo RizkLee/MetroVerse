@@ -8,30 +8,44 @@ package com.metrolist.music.ui.component
 import com.metrolist.music.constants.LyricsAnimationStyle
 import com.metrolist.music.lyrics.LyricsEntry
 import com.metrolist.music.lyrics.LyricsUtils.findActiveLineIndices
+import kotlin.math.abs
 
-internal const val LYRICS_SCROLL_LOOK_AHEAD_APPLE_WORD_MS = 450L
-internal const val LYRICS_SCROLL_LOOK_AHEAD_APPLE_LINE_MS = 400L
+internal const val LYRICS_SCROLL_LOOK_AHEAD_APPLE_WORD_MS = 300L
+internal const val LYRICS_SCROLL_LOOK_AHEAD_APPLE_LINE_MS = 280L
 internal const val LYRICS_SCROLL_LOOK_AHEAD_LEGACY_WORD_MS = 0L
 internal const val LYRICS_SCROLL_LOOK_AHEAD_LEGACY_LINE_MS = 250L
 
-internal const val LYRICS_SCROLL_ANIMATION_DURATION_APPLE_MS = 500
+internal const val LYRICS_SCROLL_ANIMATION_DURATION_APPLE_MS = 620
 internal const val LYRICS_SCROLL_ANIMATION_DURATION_LEGACY_MS = 750
 internal const val LYRICS_STAGGER_DELAY_PER_DISTANCE_MS = 20
-internal const val LYRICS_STAGGER_DELAY_MAX_APPLE_MS = 160
+internal const val LYRICS_STAGGER_DELAY_MAX_APPLE_MS = 220
 internal const val LYRICS_STAGGER_DELAY_MAX_LEGACY_MS = 200
+
+internal const val APPLE_LYRICS_SCROLL_SPRING_DAMPING = 0.88f
+internal const val APPLE_LYRICS_SCROLL_SPRING_STIFFNESS = 80f
+internal const val APPLE_LYRICS_SCROLL_STAGGER_FOCAL_MS = 24
+internal const val APPLE_LYRICS_SCROLL_STAGGER_STEP_MS = 32
+internal const val APPLE_LYRICS_SCROLL_STAGGER_MAX_MS = 220
+internal const val APPLE_LYRICS_SCROLL_STAGGER_MAX_JUMP = 3
 
 internal data class LyricsScrollMotionSpec(
     val durationMs: Int,
     val staggerDelayPerDistanceMs: Int,
     val staggerDelayMaxMs: Int,
+    val useSpring: Boolean = false,
+    val springDampingRatio: Float = APPLE_LYRICS_SCROLL_SPRING_DAMPING,
+    val springStiffness: Float = APPLE_LYRICS_SCROLL_SPRING_STIFFNESS,
 )
 
 internal fun lyricsScrollMotionSpec(animationStyle: LyricsAnimationStyle): LyricsScrollMotionSpec =
     if (animationStyle == LyricsAnimationStyle.APPLE) {
         LyricsScrollMotionSpec(
             durationMs = LYRICS_SCROLL_ANIMATION_DURATION_APPLE_MS,
-            staggerDelayPerDistanceMs = LYRICS_STAGGER_DELAY_PER_DISTANCE_MS,
+            staggerDelayPerDistanceMs = APPLE_LYRICS_SCROLL_STAGGER_STEP_MS,
             staggerDelayMaxMs = LYRICS_STAGGER_DELAY_MAX_APPLE_MS,
+            useSpring = true,
+            springDampingRatio = APPLE_LYRICS_SCROLL_SPRING_DAMPING,
+            springStiffness = APPLE_LYRICS_SCROLL_SPRING_STIFFNESS,
         )
     } else {
         LyricsScrollMotionSpec(
@@ -72,10 +86,55 @@ internal fun computeLyricsScrollLookAheadMs(
             ?: current.words?.lastOrNull()?.let { (it.endTime * 1000).toLong() }
             ?: return LYRICS_SCROLL_LOOK_AHEAD_APPLE_WORD_MS
     val durationMs = (endMs - current.time).coerceAtLeast(0L)
-    return if (durationMs in 1L..899L) {
-        (durationMs / 2L).coerceAtLeast(150L)
+    return if (durationMs in 1L until (LYRICS_SCROLL_LOOK_AHEAD_APPLE_WORD_MS * 2L)) {
+        (durationMs / 2L).coerceAtLeast(120L)
     } else {
         LYRICS_SCROLL_LOOK_AHEAD_APPLE_WORD_MS
+    }
+}
+
+/**
+ * Resolves the active lyric indices used for visual highlighting.
+ *
+ * Unlike scroll anchor resolution, an active trailing `{bg}` line must not force a finished
+ * parent main line to stay highlighted after its own end time.
+ */
+internal fun resolveDisplayedActiveLineIndices(
+    lines: List<LyricsEntry>,
+    positionMs: Long,
+): Set<Int> = findActiveLineIndices(lines, positionMs)
+
+/**
+ * Computes directional cascade stagger delays for Apple Music style scrolling:
+ * lines already passed move immediately (`0ms`) to open space cleanly, while the focal line and
+ * incoming lines follow in a gentle elastic wave. Multi-line jumps glide together (`0ms`).
+ */
+internal fun computeAppleScrollStaggerDelayMs(
+    listIndex: Int,
+    activeListIndex: Int,
+    previousActiveListIndex: Int,
+): Int {
+    if (activeListIndex < 0 || previousActiveListIndex < 0 || previousActiveListIndex == activeListIndex) {
+        return 0
+    }
+    val delta = activeListIndex - previousActiveListIndex
+    if (abs(delta) > APPLE_LYRICS_SCROLL_STAGGER_MAX_JUMP) {
+        return 0
+    }
+    return if (delta > 0) {
+        if (listIndex < activeListIndex) {
+            0
+        } else {
+            (APPLE_LYRICS_SCROLL_STAGGER_FOCAL_MS + (listIndex - activeListIndex) * APPLE_LYRICS_SCROLL_STAGGER_STEP_MS)
+                .coerceAtMost(APPLE_LYRICS_SCROLL_STAGGER_MAX_MS)
+        }
+    } else {
+        if (listIndex > activeListIndex) {
+            0
+        } else {
+            (APPLE_LYRICS_SCROLL_STAGGER_FOCAL_MS + (activeListIndex - listIndex) * APPLE_LYRICS_SCROLL_STAGGER_STEP_MS)
+                .coerceAtMost(APPLE_LYRICS_SCROLL_STAGGER_MAX_MS)
+        }
     }
 }
 

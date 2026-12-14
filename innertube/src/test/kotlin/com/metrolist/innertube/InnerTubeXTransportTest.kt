@@ -148,6 +148,47 @@ class InnerTubeXTransportTest {
     }
 
     @Test
+    fun `delegated session id defaults to null and updates session key when changed`() {
+        val bridge = InnerTubeXTransport { _, _ -> InnerTubeXClient { respond("{}") } }
+        val personal = bridge.session()
+        val personalKey = personal.sessionKey
+        try {
+            assertEquals(null, personal.innerTube.sessionSnapshot().delegatedSessionId)
+
+            val delegated = bridge.configure(
+                YouTubeLocale("US", "en"),
+                null,
+                "visitor-a",
+                "channel-a",
+                "1",
+                true,
+                null,
+                null,
+                delegatedSessionId = "brand-page",
+            )
+            assertSame(personal, delegated)
+            assertEquals("brand-page", delegated.innerTube.sessionSnapshot().delegatedSessionId)
+            assertTrue(delegated.sessionKey != personalKey)
+
+            val unchanged = bridge.configure(
+                YouTubeLocale("US", "en"),
+                null,
+                "visitor-a",
+                "channel-a",
+                "1",
+                true,
+                null,
+                null,
+                delegatedSessionId = "brand-page",
+            )
+            assertEquals(delegated.sessionKey, unchanged.sessionKey)
+        } finally {
+            personal.innerTube.close()
+            personal.httpClient.close()
+        }
+    }
+
+    @Test
     fun `account index normalization rejects malformed identity`() {
         assertEquals("2", normalizeYouTubeAuthUser("2"))
         assertEquals("0", normalizeYouTubeAuthUser(null))

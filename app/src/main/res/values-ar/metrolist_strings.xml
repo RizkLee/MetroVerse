@@ -181,7 +181,7 @@
     <string name="scrobble_delay_percent">نسبة تأخير Scrobble</string>
     <string name="scrobble_delay_minutes">تأخير Scrobble (دقائق)</string>
     <string name="swipe_song_to_remove">اسحب الأغنية لإزالتها من قائمة التشغيل</string>
-    <string name="last_fm_send_likes_description">عندما تعجبك أغنية أو تلغي إعجابك بها في Metrolist سيتم تلقائيًا وضع علامة (أحببت) أو (غير محبوب) على نفس الأغنية في Last.fm</string>
+    <string name="last_fm_send_likes_description">عندما تعجبك أغنية أو تلغي إعجابك بها في MetroVerse سيتم تلقائيًا وضع علامة (أحببت) أو (غير محبوب) على نفس الأغنية في Last.fm</string>
     <string name="last_fm_send_likes">مزامنة الإعجابات و عدم الإعجابات</string>
     <string name="lyrics_romanize_chinese">كلمات الأغاني الصينية بالحروف اللاتينية</string>
     <string name="hide_video_songs">إخفاء أغاني الفيديو</string>
@@ -259,7 +259,7 @@
     <string name="wrapped_top_artist_listening_time">لقد إستمعت إليهم لمدة %d دقيقة!</string>
     <string name="wrapped_top_song_title">أغنيتك الأكثر استماعاً هي</string>
     <string name="wrapped_top_song_listening_time">لقد استمعت لمدة %d دقيقة!</string>
-    <string name="wrapped_intro_title">METROLIST</string>
+    <string name="wrapped_intro_title">METROVERSE</string>
     <string name="wrapped_playlist_title">ملخصك السنوي لـ %s</string>
     <string name="wrapped_create_playlist">إنشاء قائمة تشغيل</string>
     <string name="wrapped_playlist_saved">تم حفظ قائمة التشغيل</string>
@@ -399,7 +399,7 @@
     <string name="crash_description">حدث خطأ غير متوقع يرجى مشاركة تقرير العطل لمساعدتنا في حل المشكلة.</string>
     <string name="crash_share_logs">مشاركة السجلات</string>
     <string name="crash_share_title">مشاركة تقرير التعطل</string>
-    <string name="crash_report_subject">تقرير تعطل تطبيق Metrolist</string>
+    <string name="crash_report_subject">تقرير تعطل تطبيق MetroVerse</string>
     <string name="crash_close">إغلاق</string>
     <string name="crash_no_log">لا يوجد سجل أعطال متاح</string>
     <string name="palette_dynamic">ديناميكي</string>
@@ -429,7 +429,7 @@
     <string name="cd_system_mode">وضع النظام</string>
     <string name="cd_palette_item">لوحة ألوان %1$s</string>
     <string name="not_playing">لا يتم تشغيل أي أغنية</string>
-    <string name="tap_to_play">اضغط لفتح Metrolist</string>
+    <string name="tap_to_play">اضغط لفتح MetroVerse</string>
     <string name="widget_music_player">مشغل موسيقى</string>
     <string name="widget_turntable">القرص الدوار</string>
     <string name="listen_together_choose_server">اختر خادمًا</string>
@@ -491,7 +491,7 @@
     <string name="song_title_column">خانة عنوان الأغنية</string>
     <string name="recently_converted">تم تحويله مؤخرًا</string>
     <string name="importing_csv">استيراد ملف CSV</string>
-    <string name="play_on_app">تشغيل على Metrolist</string>
+    <string name="play_on_app">تشغيل على MetroVerse</string>
     <string name="listening">الاستماع…</string>
     <string name="ai_api_key_required">مفتاح API مطلوب</string>
     <string name="ai_error_unexpected">نتيجة ترجمة غير متوقعة</string>
@@ -620,7 +620,7 @@
     <string name="like_what_i_do">هل يعجبك ما أفعله؟</string>
     <string name="buy_mo_a_coffee">اشترِ لي قهوة</string>
     <string name="community_and_info">المجتمع والمعلومات</string>
-    <string name="metrolist">METROLIST</string>
+    <string name="metrolist">METROVERSE</string>
     <string name="wanna_play_favorite_song">هل تريد تشغيل أغنيتهم المفضلة؟</string>
     <string name="yeah">نعم</string>
     <string name="stands_with_palestine">هذا المشروع يقف مع فلسطين 🇵🇸</string>

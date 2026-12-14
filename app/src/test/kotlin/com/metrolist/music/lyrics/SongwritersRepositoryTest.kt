@@ -112,4 +112,31 @@ class SongwritersRepositoryTest {
             assertEquals(listOf("Recovered Writer"), repo.getSongwriters(meta))
             assertEquals(3, attempts)
         }
+
+    @Test
+    fun `offline mode skips remote songwriter lookups without caching misses`() =
+        runBlocking {
+            val meta = MediaMetadata(id = "vidOffline", title = "Offline Song", artists = listOf(MediaMetadata.Artist(null, "Artist")), duration = 180)
+            var online = false
+            var mptcCalls = 0
+            val repo =
+                SongwritersRepository(
+                    context = app,
+                    localeTagProvider = { "en" },
+                    fetchYouTubeSongwriters = {
+                        mptcCalls++
+                        Result.success(listOf("Online Writer"))
+                    },
+                    isBetterLyricsEnabled = { true },
+                    fetchBetterLyricsSongwriters = { listOf("BL Writer") },
+                    isOnline = { online },
+                )
+
+            assertEquals(emptyList<String>(), repo.getSongwriters(meta))
+            assertEquals(0, mptcCalls)
+
+            online = true
+            assertEquals(listOf("Online Writer"), repo.getSongwriters(meta))
+            assertEquals(1, mptcCalls)
+        }
 }

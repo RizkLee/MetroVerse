@@ -261,6 +261,10 @@
     <string name="update_install_permission_required">Android requires permission to install updates from MetroVerse. The next step opens the system setting for this app.</string>
     <string name="update_install_permission_denied">Install permission was not granted. You can try again from Settings.</string>
     <string name="update_downloading_and_verifying">Downloading and verifying the signed APK…</string>
+    <string name="update_preparing_download">Preparing download…</string>
+    <string name="update_downloading_apk">Downloading update…</string>
+    <string name="update_verifying_apk">Verifying package…</string>
+    <string name="update_verifying_apk_desc">Checking SHA-256 checksum and signing certificate</string>
     <string name="update_download_failed">Update failed: %s</string>
     <string name="library_refresh_completed">Library refreshed</string>
     <string name="library_refresh_offline">Could not refresh: device is offline</string>
@@ -434,7 +438,7 @@
     <string name="enable_scrobbling">Enable scrobbling</string>
     <string name="lastfm_now_playing">Send Now Playing status</string>
     <string name="last_fm_send_likes">Sync Loved and Unloved</string>
-    <string name="last_fm_send_likes_description">Love or unlove songs in Last.fm when you like or unlike them in Metrolist</string>
+    <string name="last_fm_send_likes_description">Love or unlove songs in Last.fm when you like or unlike them in MetroVerse</string>
     <string name="logging_in">Logging in…</string>
 
     <string name="scrobbling_configuration">Scrobbling configuration</string>
@@ -496,7 +500,7 @@
     <string name="wrapped_intro_title">METROVERSE</string>
     <string name="wrapped_intro_subtitle">it\'s time to see what you\'ve been listening to all this year…</string>
     <string name="wrapped_intro_button">let\'s go!</string>
-    <string name="wrapped_logo_content_description">Metrolist Logo</string>
+    <string name="wrapped_logo_content_description">MetroVerse Logo</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">YOUR WRAPPED IS READY!</string>
     <string name="wrapped_ready_subtitle">Time to see what you loved all this year…</string>
@@ -552,7 +556,7 @@
     <string name="plays">plays</string>
     <string name="casting_to">Casting to %s</string>
     <string name="progress_percent">Progress %s%%</string>
-    <string name="listening_to_metrolist">Listening to Metrolist</string>
+    <string name="listening_to_metrolist">Listening to MetroVerse</string>
     <string name="open">Open</string>
     <string name="failed_to_create_image">Failed to create image: %s</string>
     <string name="copied_title">Title copied</string>
@@ -572,13 +576,13 @@
     <!-- Widget strings -->
     <string name="album_art">Album art</string>
     <string name="no_song_playing">No song playing</string>
-    <string name="tap_to_open">Tap to open Metrolist</string>
+    <string name="tap_to_open">Tap to open MetroVerse</string>
     <string name="previous">Previous</string>
     <string name="play_pause">Play/Pause</string>
     <string name="next">Next</string>
     <string name="like">Like</string>
     <string name="not_playing">No song playing</string>
-    <string name="tap_to_play">Tap to open Metrolist</string>
+    <string name="tap_to_play">Tap to open MetroVerse</string>
     <string name="widget_description">Music player widget with playback controls</string>
     <string name="turntable_widget_description">Circular music widget with play and like controls</string>
     <string name="widget_music_player">Music Player</string>
@@ -753,7 +757,7 @@
     <string name="crash_description">An unexpected error occurred. Please share the crash report to help us fix the issue</string>
     <string name="crash_share_logs">Share logs</string>
     <string name="crash_share_title">Share crash report</string>
-    <string name="crash_report_subject">Metrolist crash report</string>
+    <string name="crash_report_subject">MetroVerse crash report</string>
     <string name="crash_close">Close</string>
     <string name="crash_no_log">No crash log available</string>
 
@@ -806,7 +810,7 @@
     <string name="clear_recognition_history_confirm">Are you sure you want to clear all recognition history?</string>
     <string name="delete_from_history">Delete from history</string>
     <string name="re_listen">Re-listen</string>
-    <string name="play_on_app">Play on Metrolist</string>
+    <string name="play_on_app">Play on MetroVerse</string>
     <string name="qs_tile_music_recognizer">Recognize music</string>
     <string name="recognition_notification_channel_name">Music recognition</string>
     <string name="recognition_notification_channel_desc">Shows a notification while identifying a song from quick settings</string>
@@ -814,7 +818,7 @@
     <string name="recognition_notification_processing">Identifying…</string>
     <string name="recognition_notification_no_match">No match found</string>
     <string name="recognition_notification_failed">Recognition failed</string>
-    <string name="listen_on_metrolist">Listen on Metrolist</string>
+    <string name="listen_on_metrolist">Listen on MetroVerse</string>
 
     <!-- CSV Import Strings -->
     <string name="map_csv_columns">Map CSV columns</string>
@@ -923,7 +927,7 @@
     <string name="metroverse_metrolist_relationship">MetroVerse is based on Metrolist and retains its music architecture, interface foundations, contributors, and GPL history.</string>
     <string name="metroverse_podium_relationship">The RSS and Apple Podcasts integration was developed by studying and adapting concepts from Podium under GPL-3.0.</string>
     <string name="metroverse_apple_podcasts_attribution">Apple Podcasts provides public discovery, charts, search metadata, and artwork. MetroVerse plays public RSS feeds independently and is not affiliated with Apple.</string>
-    <string name="metroverse_changelog_body">MetroVerse 1.3.3\n\n• Added podcast episode playback progress, played status indicators, and an option in Queue settings to skip played episodes\n• Prioritized keeping music and podcast show covers over episode covers in the image cache\n• Improved loading reliability for Apple Music animated artwork, artist animations, and lyrics songwriter credits\n• Fixed an out-of-memory crash when opening the account dialog from Home</string>
+    <string name="metroverse_changelog_body">MetroVerse 1.3.4\n\n• Added 7 artistic app icons in Appearance settings (Bauhaus, Paper Strata, Color Field, Morning Mist, Impressionist, Alabaster Fog, and Loom Tapestry) with a scrollable grid icon picker\n• Enabled Animated covers (1080p), Apple Music artist images, and artist profile videos (1080p) by default while preserving existing preferences\n• Redesigned the in-app update dialog with a live cancellable APK download progress bar\n• Improved Apple Music lyrics transition animations and fixed preview typography when sharing lyrics as images\n• Improved playback, Bluetooth resume, audio focus, Google Cast stability, and offline lyrics reliability, and unified MetroVerse naming</string>
     <string name="wanna_play_favorite_song">Want to play their favorite song?</string>
     <string name="yeah">Yeah!</string>
     <string name="stands_with_palestine">This project stands with Palestine 🇵🇸</string>
@@ -1292,6 +1296,13 @@
     <string name="app_icon">App icon</string>
     <string name="app_icon_default">Default</string>
     <string name="app_icon_piano_black">Piano Black</string>
+    <string name="app_icon_bauhaus">Bauhaus</string>
+    <string name="app_icon_paper_strata">Paper Strata</string>
+    <string name="app_icon_rothko_field">Color Field</string>
+    <string name="app_icon_turner_mist">Morning Mist</string>
+    <string name="app_icon_impressionist_veil">Impressionist</string>
+    <string name="app_icon_alabaster_fog">Alabaster Fog</string>
+    <string name="app_icon_loom_tapestry">Loom Tapestry</string>
     <string name="add_podcast_feed_description">Enter or paste a public RSS or Atom podcast feed URL to subscribe.</string>
     <string name="podcast_feed_url_invalid">Enter a valid http:// or https:// feed URL.</string>
     <string name="skip_played_podcast_episodes">Skip played podcast episodes</string>

@@ -154,8 +154,8 @@ class ArtistViewModel @Inject constructor(
             context.dataStore.data
                 .map { prefs ->
                     ArtistArtworkPrefsSnapshot(
-                        includeImage = prefs[EnableAppleMusicArtistImagesKey] ?: false,
-                        includeVideo = prefs[EnableAppleMusicArtistVideosKey] ?: false,
+                        includeImage = prefs[EnableAppleMusicArtistImagesKey] ?: true,
+                        includeVideo = prefs[EnableAppleMusicArtistVideosKey] ?: true,
                         disableOnMobileData = prefs[DisableAnimatedArtworkOnMobileDataKey] ?: false,
                         videoResolution = AnimatedCoverResolution.fromStoredValue(prefs[AppleMusicArtistVideoResolutionKey]),
                         country = prefs[ContentCountryKey],

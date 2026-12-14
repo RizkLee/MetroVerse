@@ -9,8 +9,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -900,29 +900,31 @@ internal fun LaunchLineColorAnimations(
     lineStartTime: Long,
     effectiveEndTimeMs: Long,
     currentPositionProvider: () -> Long,
-    isFinishingProvider: () -> Boolean = { false },
+    reachedLineEnd: Boolean = false,
 ) {
-    val targetCS by remember(isActiveLine, effectiveEndTimeMs) {
+    val targetCS by remember(isActiveLine, effectiveEndTimeMs, reachedLineEnd) {
         derivedStateOf(structuralEqualityPolicy()) {
-            if (!isActiveLine && currentPositionProvider() >= effectiveEndTimeMs) 1f else 0f
+            if (!isActiveLine && (reachedLineEnd || currentPositionProvider() >= effectiveEndTimeMs)) 1f else 0f
         }
     }
     val targetSS by remember(isActiveLine, lineStartTime, effectiveEndTimeMs) {
         derivedStateOf(structuralEqualityPolicy()) {
-            if ((isActiveLine && currentPositionProvider() in lineStartTime..effectiveEndTimeMs) || isFinishingProvider()) 1f else 0f
+            if (isActiveLine && currentPositionProvider() in lineStartTime..effectiveEndTimeMs) 1f else 0f
         }
     }
 
     LaunchedEffect(targetCS) {
         if (animState.isFirstRun) {
             animState.colorState.snapTo(targetCS)
+        } else if (targetCS < 0.5f && isActiveLine) {
+            animState.colorState.snapTo(0f)
         } else {
             withContext(FixedMotionDurationScale) {
                 animState.colorState.animateTo(
                     targetCS,
                     tween(
-                        durationMillis = if (targetCS >= 0.5f) APPLE_LYRICS_FADE_OUT_MS else 120,
-                        easing = FastOutSlowInEasing,
+                        durationMillis = if (targetCS >= 0.5f) APPLE_LYRICS_FADE_OUT_MS else 100,
+                        easing = LinearOutSlowInEasing,
                     ),
                 )
             }
@@ -935,20 +937,13 @@ internal fun LaunchLineColorAnimations(
             animState.isFirstRun = false
         } else {
             withContext(FixedMotionDurationScale) {
-                if (targetSS < 0.5f) {
-                    animState.simpleState.animateTo(
-                        targetSS,
-                        tween(
-                            durationMillis = APPLE_LYRICS_SIMPLE_FADE_OUT_MS,
-                            easing = FastOutSlowInEasing,
-                        ),
-                    )
-                } else {
-                    animState.simpleState.animateTo(
-                        targetSS,
-                        spring(stiffness = 300f, dampingRatio = Spring.DampingRatioNoBouncy),
-                    )
-                }
+                animState.simpleState.animateTo(
+                    targetSS,
+                    tween(
+                        durationMillis = if (targetSS < 0.5f) APPLE_LYRICS_SIMPLE_FADE_OUT_MS else APPLE_LYRICS_FADE_IN_MS,
+                        easing = LinearOutSlowInEasing,
+                    ),
+                )
             }
         }
     }
