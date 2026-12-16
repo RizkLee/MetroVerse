@@ -483,6 +483,7 @@ fun Queue(
                         currentDragInfo.first to to.index
                     }
 
+                if (mutableQueueWindows.isEmpty()) return@rememberReorderableLazyListState
                 val safeFrom = (from.index - headerItems).coerceIn(0, mutableQueueWindows.lastIndex)
                 val safeTo = (to.index - headerItems).coerceIn(0, mutableQueueWindows.lastIndex)
 
@@ -492,22 +493,24 @@ fun Queue(
         LaunchedEffect(reorderableState.isAnyItemDragging) {
             if (!reorderableState.isAnyItemDragging) {
                 dragInfo?.let { (from, to) ->
-                    val safeFrom = (from - headerItems).coerceIn(0, queueWindows.lastIndex)
-                    val safeTo = (to - headerItems).coerceIn(0, queueWindows.lastIndex)
+                    if (queueWindows.isNotEmpty()) {
+                        val safeFrom = (from - headerItems).coerceIn(0, queueWindows.lastIndex)
+                        val safeTo = (to - headerItems).coerceIn(0, queueWindows.lastIndex)
 
-                    if (!playerConnection.player.shuffleModeEnabled) {
-                        playerConnection.player.moveMediaItem(safeFrom, safeTo)
-                    } else {
-                        playerConnection.player.setShuffleOrder(
-                            DefaultShuffleOrder(
-                                queueWindows
-                                    .map { it.firstPeriodIndex }
-                                    .toMutableList()
-                                    .move(safeFrom, safeTo)
-                                    .toIntArray(),
-                                System.currentTimeMillis(),
-                            ),
-                        )
+                        if (!playerConnection.player.shuffleModeEnabled) {
+                            playerConnection.player.moveMediaItem(safeFrom, safeTo)
+                        } else {
+                            playerConnection.player.setShuffleOrder(
+                                DefaultShuffleOrder(
+                                    queueWindows
+                                        .map { it.firstPeriodIndex }
+                                        .toMutableList()
+                                        .move(safeFrom, safeTo)
+                                        .toIntArray(),
+                                    System.currentTimeMillis(),
+                                ),
+                            )
+                        }
                     }
                     dragInfo = null
                 }
@@ -581,24 +584,28 @@ fun Queue(
                                 )
                             ) {
                                 processedDismiss = true
-                                playerConnection.player.removeMediaItem(currentItem.firstPeriodIndex)
-                                dismissJob?.cancel()
-                                dismissJob =
-                                    coroutineScope.launch {
-                                        val snackbarResult =
-                                            snackbarHostState.showSnackbar(
-                                                message = removedSongMsg,
-                                                actionLabel = undoStr,
-                                                duration = SnackbarDuration.Short,
-                                            )
-                                        if (snackbarResult == SnackbarResult.ActionPerformed) {
-                                            playerConnection.player.addMediaItem(currentItem.mediaItem)
-                                            playerConnection.player.moveMediaItem(
-                                                mutableQueueWindows.size,
-                                                currentItem.firstPeriodIndex,
-                                            )
+                                val removeIndex = currentItem.firstPeriodIndex
+                                if (removeIndex in 0 until playerConnection.player.mediaItemCount) {
+                                    playerConnection.player.removeMediaItem(removeIndex)
+                                    dismissJob?.cancel()
+                                    dismissJob =
+                                        coroutineScope.launch {
+                                            val snackbarResult =
+                                                snackbarHostState.showSnackbar(
+                                                    message = removedSongMsg,
+                                                    actionLabel = undoStr,
+                                                    duration = SnackbarDuration.Short,
+                                                )
+                                            if (snackbarResult == SnackbarResult.ActionPerformed) {
+                                                playerConnection.player.addMediaItem(currentItem.mediaItem)
+                                                val fromIndex = playerConnection.player.mediaItemCount - 1
+                                                val toIndex = currentItem.firstPeriodIndex.coerceIn(0, fromIndex.coerceAtLeast(0))
+                                                if (fromIndex >= 0 && fromIndex != toIndex) {
+                                                    playerConnection.player.moveMediaItem(fromIndex, toIndex)
+                                                }
+                                            }
                                         }
-                                    }
+                                }
                             }
                             if (dv == SwipeToDismissBoxValue.Settled) {
                                 processedDismiss = false

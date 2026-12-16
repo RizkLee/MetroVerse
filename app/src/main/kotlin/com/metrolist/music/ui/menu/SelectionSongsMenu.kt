@@ -797,7 +797,11 @@ fun SelectionMediaMetadataMenu(
                                                     Player.COMMAND_CHANGE_MEDIA_ITEMS,
                                                 )
                                             ) {
-                                                playerConnection.player.removeMediaItem(cur.firstPeriodIndex - i++)
+                                                val targetIndex = cur.firstPeriodIndex - i
+                                                if (targetIndex in 0 until playerConnection.player.mediaItemCount) {
+                                                    playerConnection.player.removeMediaItem(targetIndex)
+                                                    i++
+                                                }
                                             }
                                         }
                                         clearAction()

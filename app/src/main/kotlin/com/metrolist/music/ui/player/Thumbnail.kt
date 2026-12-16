@@ -174,7 +174,7 @@ private fun getMediaItems(
         player.currentMediaItem
     } catch (e: Exception) { null }
     
-    val previousMediaItem = if (swipeThumbnail && !timeline.isEmpty) {
+    val previousMediaItem = if (swipeThumbnail && !timeline.isEmpty && currentIndex in 0 until timeline.windowCount) {
         val previousIndex = timeline.getPreviousWindowIndex(
             currentIndex,
             Player.REPEAT_MODE_OFF,
@@ -185,7 +185,7 @@ private fun getMediaItems(
         } else null
     } else null
 
-    val nextMediaItem = if (swipeThumbnail && !timeline.isEmpty) {
+    val nextMediaItem = if (swipeThumbnail && !timeline.isEmpty && currentIndex in 0 until timeline.windowCount) {
         val nextIndex = timeline.getNextWindowIndex(
             currentIndex,
             Player.REPEAT_MODE_OFF,

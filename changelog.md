@@ -2,6 +2,13 @@
 
 All notable MetroVerse-specific changes are recorded here. Upstream Metrolist history remains available in Git history.
 
+## 1.3.5 - 2026-12-16
+
+### Fixed
+
+- Fix a critical startup and playback `IndexOutOfBoundsException` crash when Repeat One is enabled while the playback timeline is empty (urgent update recommended; existing installations recover without clearing data).
+- Harden playback timeline, queue edit/undo, and Listen Together queue-clear index bounds across `MusicService`, `PlayerExt`, `PlayerConnection`, `Thumbnail`, `Queue`, `QueueMenu`, `SelectionSongsMenu`, and `ListenTogetherManager`.
+
 ## 1.3.4 - 2026-12-14
 
 ### Added

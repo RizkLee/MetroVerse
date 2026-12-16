@@ -330,6 +330,22 @@ internal fun nextLyricsPrefetchIndex(
     return (currentIndex + 1).takeIf { it in 0 until itemCount }
 }
 
+internal fun resolveCrossfadeTargetIndex(
+    repeatMode: Int,
+    currentIndex: Int,
+    nextIndex: Int,
+    itemCount: Int,
+): Int {
+    if (itemCount <= 0) return C.INDEX_UNSET
+    val candidate =
+        if (repeatMode == REPEAT_MODE_ONE) {
+            currentIndex
+        } else {
+            nextIndex
+        }
+    return if (candidate in 0 until itemCount) candidate else C.INDEX_UNSET
+}
+
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
@@ -974,6 +990,9 @@ class MusicService :
                     bypassCacheForQualityChange.add(mediaId)
                     Timber.tag(TAG).d("Set bypass cache flag for $mediaId")
 
+                    if (currentIndex !in 0 until player.mediaItemCount || player.currentMediaItem?.mediaId != mediaId) {
+                        return@collect
+                    }
                     player.stop()
                     player.seekTo(currentIndex, currentPosition)
                     player.prepare()
@@ -1143,7 +1162,9 @@ class MusicService :
                     Timber.tag(TAG).e(e, "Failed to swap player in MediaSession")
                 }
 
-                newPlayer.setMediaItems(mediaItems, currentIndex, currentPosition)
+                if (mediaItems.isNotEmpty()) {
+                    newPlayer.setMediaItems(mediaItems, currentIndex.coerceIn(0, mediaItems.lastIndex), currentPosition)
+                }
                 newPlayer.repeatMode = repeatMode
                 newPlayer.shuffleModeEnabled = shuffleModeEnabled
                 newPlayer.playbackParameters = playbackParameters
@@ -1424,7 +1445,7 @@ class MusicService :
                         // player.shuffleModeEnabled = playerState.shuffleModeEnabled
                         playerVolume.value = playerState.volume
 
-                        if (playerState.currentMediaItemIndex < player.mediaItemCount) {
+                        if (playerState.currentMediaItemIndex in 0 until player.mediaItemCount) {
                             player.seekTo(playerState.currentMediaItemIndex, playerState.currentPosition)
                         }
                     }
@@ -2514,7 +2535,12 @@ class MusicService :
             }
         }
 
-        val insertIndex = player.currentMediaItemIndex + 1
+        val insertIndex =
+            if (player.mediaItemCount == 0) {
+                0
+            } else {
+                (player.currentMediaItemIndex + 1).coerceIn(0, player.mediaItemCount)
+            }
         val shuffleEnabled = player.shuffleModeEnabled
 
         // Insert items immediately after the current item in the window/index space
@@ -2524,9 +2550,9 @@ class MusicService :
         if (shuffleEnabled) {
             // Rebuild shuffle order so that newly inserted items are played next
             val timeline = player.currentTimeline
-            if (!timeline.isEmpty) {
-                val size = timeline.windowCount
-                val currentIndex = player.currentMediaItemIndex
+            val size = timeline.windowCount
+            val currentIndex = player.currentMediaItemIndex
+            if (!timeline.isEmpty && currentIndex in 0 until size) {
 
                 // Newly inserted indices are a contiguous range [insertIndex, insertIndex + items.size)
                 val newIndices = (insertIndex until (insertIndex + items.size)).toSet()
@@ -2557,9 +2583,9 @@ class MusicService :
                 var pos = 0
                 prevList
                     .filter { it !in newIndices }
-                    .forEach { if (it in 0 until size) finalOrder[pos++] = it }
-                finalOrder[pos++] = currentIndex
-                nextBlock.forEach { if (it in 0 until size) finalOrder[pos++] = it }
+                    .forEach { if (it in 0 until size && pos < size) finalOrder[pos++] = it }
+                if (pos < size) finalOrder[pos++] = currentIndex
+                nextBlock.forEach { if (it in 0 until size && pos < size) finalOrder[pos++] = it }
                 orderAfter
                     .filter { it !in newIndices }
                     .forEach { if (pos < size) finalOrder[pos++] = it }
@@ -3090,13 +3116,13 @@ class MusicService :
         // Force Repeat One if the player ignored it and auto-advanced
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
             if (player.repeatMode == REPEAT_MODE_ONE &&
-                previousMediaItemIndex != C.INDEX_UNSET &&
+                previousMediaItemIndex in 0 until player.mediaItemCount &&
                 previousMediaItemIndex != player.currentMediaItemIndex
             ) {
                 player.seekTo(previousMediaItemIndex, 0)
             }
         }
-        previousMediaItemIndex = player.currentMediaItemIndex
+        previousMediaItemIndex = if (player.mediaItemCount > 0) player.currentMediaItemIndex else C.INDEX_UNSET
 
         lastPlaybackSpeed = -1.0f // force update song
 
@@ -4802,6 +4828,9 @@ class MusicService :
         eventTime: AnalyticsListener.EventTime,
         playbackStats: PlaybackStats,
     ) {
+        if (eventTime.timeline.isEmpty || eventTime.windowIndex !in 0 until eventTime.timeline.windowCount) {
+            return
+        }
         val mediaItem = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem
         val historyDurationMs = dataStore[HistoryDuration]?.times(1000f) ?: 30000f
 
@@ -5659,12 +5688,15 @@ class MusicService :
     private fun scheduleCrossfade() {
         crossfadeMessage?.cancel()
         crossfadeMessage = null
-        if (!cachedAutoplay || _queueStopAfterEach.value || player.currentMediaItem?.metadata?.isEpisode == true) return
-        val crossfadeTargetIndex = if (player.repeatMode == REPEAT_MODE_ONE) {
-            player.currentMediaItemIndex
-        } else {
-            player.nextMediaItemIndex
-        }
+        val itemCount = player.mediaItemCount
+        if (!cachedAutoplay || _queueStopAfterEach.value || itemCount <= 0 || player.currentMediaItem?.metadata?.isEpisode == true) return
+        val crossfadeTargetIndex =
+            resolveCrossfadeTargetIndex(
+                repeatMode = player.repeatMode,
+                currentIndex = player.currentMediaItemIndex,
+                nextIndex = player.nextMediaItemIndex,
+                itemCount = itemCount,
+            )
         if (crossfadeTargetIndex != C.INDEX_UNSET && player.getMediaItemAt(crossfadeTargetIndex).metadata?.isEpisode == true) return
 
         val mediaCrossfadeDuration = crossfadeDuration.toLong()
@@ -5694,7 +5726,7 @@ class MusicService :
     private fun isNextItemGapless(): Boolean {
         val current = player.currentMediaItem?.mediaMetadata ?: return false
         val nextIndex = player.nextMediaItemIndex
-        if (nextIndex == C.INDEX_UNSET) return false
+        if (nextIndex !in 0 until player.mediaItemCount) return false
         val next = player.getMediaItemAt(nextIndex).mediaMetadata
         return current.albumTitle != null && current.albumTitle == next.albumTitle
     }
@@ -5709,20 +5741,21 @@ class MusicService :
         val savedRepeatMode = runBlocking { dataStore.get(RepeatModeKey, REPEAT_MODE_OFF) }
         val savedShuffleEnabled = runBlocking { dataStore.get(ShuffleModeKey, false) }
 
+        val itemCount = player.mediaItemCount
         // For repeat-one, crossfade back into the same track
         val targetIndex =
-            if (savedRepeatMode == REPEAT_MODE_ONE) {
-                player.currentMediaItemIndex
-            } else {
-                player.nextMediaItemIndex
-            }
+            resolveCrossfadeTargetIndex(
+                repeatMode = savedRepeatMode,
+                currentIndex = player.currentMediaItemIndex,
+                nextIndex = player.nextMediaItemIndex,
+                itemCount = itemCount,
+            )
         if (targetIndex == C.INDEX_UNSET) return
 
         secondaryPlayer = createExoPlayer()
         val secPlayer = secondaryPlayer!!
         secPlayer.addListener(secondaryPlayerListener)
 
-        val itemCount = player.mediaItemCount
         val items = mutableListOf<MediaItem>()
         for (i in 0 until itemCount) {
             items.add(player.getMediaItemAt(i))
@@ -5772,7 +5805,7 @@ class MusicService :
         fadingPlayer?.repeatMode = Player.REPEAT_MODE_OFF
         fadingPlayer?.let {
             val currentIndex = it.currentMediaItemIndex
-            if (currentIndex < it.mediaItemCount - 1) {
+            if (currentIndex in 0 until it.mediaItemCount - 1) {
                 it.removeMediaItems(currentIndex + 1, it.mediaItemCount)
             }
         }

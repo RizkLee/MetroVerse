@@ -1,0 +1,2 @@
+- Urgent fix for a critical startup and playback crash when Repeat One is enabled on an empty queue. Updating immediately is strongly recommended (no need to clear data).
+- Hardened playback timeline, queue edit/undo, and Listen Together queue-clear index bounds.

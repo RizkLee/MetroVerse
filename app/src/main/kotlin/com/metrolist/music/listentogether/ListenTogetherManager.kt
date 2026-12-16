@@ -1290,7 +1290,7 @@ class ListenTogetherManager
                             val actionQueueGeneration = queueSyncGeneration
                             enqueueQueueMutation(actionQueueGeneration) {
                                 if (playerConnection !== connection) return@enqueueQueueMutation
-                                val startIndex = player.currentMediaItemIndex + 1
+                                val startIndex = (player.currentMediaItemIndex + 1).coerceAtLeast(0)
                                 var removeIndex = -1
                                 val total = player.mediaItemCount
                                 for (i in startIndex until total) {
@@ -1319,10 +1319,9 @@ class ListenTogetherManager
                                 if (playerConnection !== connection) return@enqueueQueueMutation
                                 val currentIndex = player.currentMediaItemIndex
                                 val count = player.mediaItemCount
-                                val itemsAfter = count - (currentIndex + 1)
-                                if (itemsAfter > 0) {
-                                    Timber.tag(TAG).d("Guest: QUEUE_CLEAR removing $itemsAfter items after current")
-                                    player.removeMediaItems(currentIndex + 1, count - (currentIndex + 1))
+                                if (currentIndex in 0 until count - 1) {
+                                    Timber.tag(TAG).d("Guest: QUEUE_CLEAR removing ${count - (currentIndex + 1)} items after current")
+                                    player.removeMediaItems(currentIndex + 1, count)
                                 }
                             }
                         }
