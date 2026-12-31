@@ -2,6 +2,23 @@
 
 All notable MetroVerse-specific changes are recorded here. Upstream Metrolist history remains available in Git history.
 
+## 1.3.6 - 2027-01-01
+
+### Added
+
+- Add Apple Podcasts episode fallback so restricted RSS podcasts (such as Xiaoyuzhou) can still load and play.
+- Allow tapping the mini cover art in lyrics and podcast subtitle views to return to full album art (exiting fullscreen smoothly when active).
+
+### Changed
+
+- Redesign the podcast recognition language picker with compact rows, country flags, and downloaded model indicators.
+- Improve Gemini AI translation reliability across streaming and podcast subtitle requests.
+
+### Fixed
+
+- Improve Apple Music artist profile video playback continuity when scrolling on artist pages.
+- Fix system Back navigation in fullscreen music lyrics mode.
+
 ## 1.3.5 - 2026-12-16
 
 ### Fixed

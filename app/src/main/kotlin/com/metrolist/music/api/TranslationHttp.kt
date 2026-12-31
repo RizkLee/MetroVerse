@@ -12,6 +12,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Response
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -94,3 +96,52 @@ internal fun Exception.asTranslationRequestException(): TranslationRequestExcept
         message = "Translation request failed",
         cause = this,
     )
+
+internal fun isRetryableOpenRouterStatus(statusCode: Int?): Boolean =
+    statusCode == 408 || (statusCode != null && statusCode in 500..599)
+
+internal fun isRetryableStreamingStatus(statusCode: Int?): Boolean =
+    statusCode == 408 || statusCode == 429 || (statusCode != null && statusCode in 500..599)
+
+internal fun computeStreamingRetryDelayMs(
+    attempt: Int,
+    statusCode: Int?,
+    retryAfterMs: Long?,
+): Long =
+    if (statusCode == 429) {
+        retryAfterMs?.coerceIn(500L, 8_000L) ?: (2_000L * attempt).coerceAtMost(6_000L)
+    } else {
+        (1_000L * attempt).coerceAtMost(4_000L)
+    }
+
+internal fun extractStreamingErrorMessage(
+    rawBody: String?,
+    statusCode: Int,
+    statusMessage: String? = null,
+): String {
+    val fallback = buildString {
+        append("HTTP ")
+        append(statusCode)
+        if (!statusMessage.isNullOrBlank()) {
+            append(": ")
+            append(statusMessage)
+        }
+    }
+    val trimmed = rawBody?.trim().orEmpty()
+    if (trimmed.isEmpty()) return fallback
+    val structured = runCatching {
+        when {
+            trimmed.startsWith("{") ->
+                JSONObject(trimmed).optJSONObject("error")?.optString("message")
+            trimmed.startsWith("[") -> {
+                val arr = JSONArray(trimmed)
+                (0 until arr.length())
+                    .asSequence()
+                    .mapNotNull { arr.optJSONObject(it)?.optJSONObject("error")?.optString("message") }
+                    .firstOrNull { it.isNotBlank() }
+            }
+            else -> null
+        }
+    }.getOrNull()
+    return structured?.takeIf { it.isNotBlank() } ?: fallback
+}

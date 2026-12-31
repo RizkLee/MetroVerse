@@ -901,6 +901,9 @@
     <string name="podcast_asr_language_tl">타갈로그어</string>
     <string name="podcast_asr_language_vi">베트남어</string>
     <string name="podcast_feed_unavailable">Apple Podcasts에서 이 프로그램의 RSS 주소를 제공하지 않습니다.</string>
+    <string name="podcast_feed_access_restricted">이 팟캐스트 피드는 직접 접근이 제한되어 있으며 대체 에피소드 목록도 사용할 수 없습니다.</string>
+    <string name="podcast_feed_parse_error">이 팟캐스트 피드를 읽을 수 없습니다. 피드 주소가 올바른지 확인하세요.</string>
+    <string name="player_show_album_art">앨범 아트 표시</string>
     <string name="podcast_asr_tiny_description">메모리와 연산 부담이 적으며 대부분의 팟캐스트를 정확하게 인식합니다.</string>
     <string name="podcast_asr_small_description">정확도를 우선하며 더 많은 메모리와 연산이 필요합니다.</string>
     <string name="podcast_asr_model_next_task">선택한 모델은 다음 인식부터 사용됩니다. 기존 모델과 자막은 유지됩니다.</string>

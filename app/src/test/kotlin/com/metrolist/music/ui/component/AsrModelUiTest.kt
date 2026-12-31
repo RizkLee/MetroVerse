@@ -25,7 +25,6 @@ import com.metrolist.music.podcast.transcript.AsrLanguage
 import com.metrolist.music.podcast.transcript.AsrModelVariant
 import com.metrolist.music.ui.screens.settings.PodcastAsrModelManagementSection
 import com.metrolist.music.ui.screens.settings.PodcastSubtitleSettings
-import com.metrolist.music.ui.screens.settings.flagEmoji
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

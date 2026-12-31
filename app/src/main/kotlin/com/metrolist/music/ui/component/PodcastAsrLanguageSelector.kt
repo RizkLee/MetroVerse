@@ -33,6 +33,17 @@ import com.metrolist.music.podcast.transcript.AsrLanguage
 import com.metrolist.music.podcast.transcript.AsrLanguageSelection
 import java.util.Locale
 
+internal fun AsrLanguage.flagEmoji(): String = when (this) {
+    AsrLanguage.ENGLISH -> "🇺🇸"
+    AsrLanguage.GERMAN -> "🇩🇪"
+    AsrLanguage.SPANISH -> "🇪🇸"
+    AsrLanguage.JAPANESE -> "🇯🇵"
+    AsrLanguage.MANDARIN -> "🇨🇳"
+    AsrLanguage.ARABIC -> "🇸🇦"
+    AsrLanguage.TAGALOG -> "🇵🇭"
+    AsrLanguage.VIETNAMESE -> "🇻🇳"
+}
+
 @Composable
 internal fun asrLanguageName(code: String?): String {
     val locale = LocalConfiguration.current.locales[0]

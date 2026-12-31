@@ -82,7 +82,7 @@ object SubtitleTranslationHelper {
                 mode = config.mode,
                 customSystemPrompt = config.systemPrompt.ifBlank { com.metrolist.music.constants.DEFAULT_PODCAST_AI_SYSTEM_PROMPT },
                 isPodcast = true,
-                maxRetries = 1,
+                maxRetries = 2,
                 strictLineCount = true,
             )
 
@@ -95,7 +95,7 @@ object SubtitleTranslationHelper {
                 mode = config.mode,
                 customSystemPrompt = config.systemPrompt.ifBlank { com.metrolist.music.constants.DEFAULT_PODCAST_AI_SYSTEM_PROMPT },
                 isPodcast = true,
-                maxRetries = 1,
+                maxRetries = 2,
                 strictLineCount = true,
             )
         }

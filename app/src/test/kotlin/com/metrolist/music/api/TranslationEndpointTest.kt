@@ -73,4 +73,22 @@ class TranslationEndpointTest {
             assertTrue(it.models.isNotEmpty())
         }
     }
+
+    @Test fun `Gemini endpoints raise max_tokens floor and apply low reasoning only on thinking models`() {
+        val geminiUrl = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+        val flashBody = JSONObject().put("max_tokens", 500)
+        flashBody.configureTranslationModel(geminiUrl, "gemini-flash-latest")
+        assertEquals(4_096, flashBody.getInt("max_tokens"))
+        assertEquals("low", flashBody.getString("reasoning_effort"))
+
+        val largeBatchBody = JSONObject().put("max_tokens", 12_000)
+        largeBatchBody.configureTranslationModel(geminiUrl, "gemini-2.5-flash")
+        assertEquals(12_000, largeBatchBody.getInt("max_tokens"))
+        assertEquals("low", largeBatchBody.getString("reasoning_effort"))
+
+        val legacyBody = JSONObject().put("max_tokens", 500)
+        legacyBody.configureTranslationModel(geminiUrl, "gemini-2.0-flash")
+        assertEquals(4_096, legacyBody.getInt("max_tokens"))
+        assertFalse(legacyBody.has("reasoning_effort"))
+    }
 }

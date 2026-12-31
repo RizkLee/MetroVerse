@@ -5,7 +5,9 @@
 
 package com.metrolist.music.api
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -122,112 +124,192 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                         )
                     }
 
-                val jsonBody =
-                    JSONObject().apply {
-                        if (model.isNotBlank()) {
-                            put("model", model)
+                val endpoint = completeTranslationUrl(baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" })
+                val maxAttempts = 3
+                var attempt = 0
+                var strippedReasoningEffort = false
+                var emittedAnyContent = false
+
+                while (attempt < maxAttempts) {
+                    val jsonBody =
+                        JSONObject().apply {
+                            if (model.isNotBlank()) {
+                                put("model", model)
+                            }
+                            put("messages", messages)
+                            put("stream", true)
+                            put("temperature", 0.3)
+                            put("max_tokens", maxOf(lineCount * 100, text.length * 2).coerceAtMost(16_000))
+                            configureTranslationModel(endpoint, model)
+                            if (strippedReasoningEffort) {
+                                remove("reasoning_effort")
+                            }
                         }
-                        put("messages", messages)
-                        put("stream", true)
-                        put("temperature", 0.3)
-                        put("max_tokens", maxOf(lineCount * 100, text.length * 2).coerceAtMost(16_000))
-                        configureTranslationModel(completeTranslationUrl(baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" }), model)
+                    val injectedGeminiReasoning =
+                        !strippedReasoningEffort &&
+                            endpoint.contains("generativelanguage.googleapis.com", ignoreCase = true) &&
+                            jsonBody.has("reasoning_effort")
+
+                    val request =
+                        Request
+                            .Builder()
+                            .url(endpoint)
+                            .apply {
+                                if (apiKey.isNotBlank()) {
+                                    addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                                }
+                            }.addHeader("Content-Type", "application/json")
+                            .addHeader("HTTP-Referer", "https://github.com/Rizklee/MetroVerse")
+                            .addHeader("X-Title", "MetroVerse")
+                            .post(jsonBody.toString().toRequestBody(JSON))
+                            .build()
+
+                    var retryDelayMs: Long? = null
+                    var terminalError: String? = null
+                    var completed = false
+
+                    try {
+                        client.newCall(request).execute().use { response ->
+                            Timber.d("Got streaming response: ${response.code}")
+
+                            if (!response.isSuccessful) {
+                                if (injectedGeminiReasoning && response.code == 400) {
+                                    strippedReasoningEffort = true
+                                    retryDelayMs = 0L
+                                    return@use
+                                }
+                                val errorBody = response.body?.string()
+                                val errorMsg = extractStreamingErrorMessage(errorBody, response.code, response.message)
+                                val retryAfterMs = parseTranslationRetryAfter(response.header("Retry-After"))
+                                if (!emittedAnyContent && isRetryableStreamingStatus(response.code) && attempt + 1 < maxAttempts) {
+                                    retryDelayMs = computeStreamingRetryDelayMs(attempt + 1, response.code, retryAfterMs)
+                                } else {
+                                    terminalError = "Translation failed: $errorMsg"
+                                }
+                                return@use
+                            }
+
+                            val bodyStream = response.body?.byteStream()
+                            if (bodyStream == null) {
+                                if (!emittedAnyContent && attempt + 1 < maxAttempts) {
+                                    retryDelayMs = computeStreamingRetryDelayMs(attempt + 1, null, null)
+                                } else {
+                                    terminalError = "Empty translation response"
+                                }
+                                return@use
+                            }
+
+                            val reader = BufferedReader(InputStreamReader(bodyStream))
+                            var line: String?
+                            val contentBuilder = StringBuilder()
+                            var chunkCount = 0
+
+                            while (reader.readLine().also { line = it } != null) {
+                                line?.let { currentLine ->
+                                    if (currentLine.startsWith("data: ")) {
+                                        val data = currentLine.substring(6)
+                                        if (data == "[DONE]") {
+                                            Timber.d("Streaming complete, received $chunkCount chunks")
+                                            val fullContent = contentBuilder.toString()
+                                            Timber.d("Full content length: ${fullContent.length}")
+                                            if (fullContent.isBlank()) {
+                                                if (!emittedAnyContent && attempt + 1 < maxAttempts) {
+                                                    retryDelayMs = computeStreamingRetryDelayMs(attempt + 1, null, null)
+                                                } else {
+                                                    terminalError = "Empty translation response"
+                                                }
+                                            } else {
+                                                val result = parseTranslationContent(fullContent, lineCount)
+                                                result
+                                                    .onSuccess { translatedLines ->
+                                                        Timber.d("Successfully parsed ${translatedLines.size} lines")
+                                                        emit(StreamChunk.Complete(translatedLines))
+                                                        completed = true
+                                                    }.onFailure { error ->
+                                                        Timber.e(error, "Failed to parse translation")
+                                                        if (!emittedAnyContent && attempt + 1 < maxAttempts) {
+                                                            retryDelayMs = computeStreamingRetryDelayMs(attempt + 1, null, null)
+                                                        } else {
+                                                            terminalError = error.message ?: "Parsing failed"
+                                                        }
+                                                    }
+                                            }
+                                            return@use
+                                        }
+
+                                        try {
+                                            val jsonObject = json.parseToJsonElement(data).jsonObject
+                                            val choices = jsonObject["choices"]?.jsonArray
+                                            val delta =
+                                                choices
+                                                    ?.getOrNull(0)
+                                                    ?.jsonObject
+                                                    ?.get("delta")
+                                                    ?.jsonObject
+                                            val content = delta?.get("content")?.jsonPrimitive?.contentOrNull
+
+                                            content?.takeIf { it.isNotEmpty() }?.let { chunk ->
+                                                contentBuilder.append(chunk)
+                                                chunkCount++
+                                                emittedAnyContent = true
+                                                emit(StreamChunk.Content(chunk))
+                                            }
+                                        } catch (e: Exception) {
+                                            // Ignore malformed JSON chunks
+                                            Timber.v("Ignored malformed chunk: ${e.message}")
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Stream ended without [DONE] marker
+                            if (contentBuilder.isNotEmpty()) {
+                                Timber.w("Stream ended without [DONE] marker, attempting to parse content")
+                                val fullContent = contentBuilder.toString()
+                                val result = parseTranslationContent(fullContent, lineCount)
+                                result
+                                    .onSuccess { translatedLines ->
+                                        emit(StreamChunk.Complete(translatedLines))
+                                        completed = true
+                                    }.onFailure { error ->
+                                        terminalError = error.message ?: "Parsing failed"
+                                    }
+                            } else if (!emittedAnyContent && attempt + 1 < maxAttempts) {
+                                retryDelayMs = computeStreamingRetryDelayMs(attempt + 1, null, null)
+                            } else {
+                                terminalError = "Empty translation response"
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.e(e, "Streaming error")
+                        if (!emittedAnyContent && attempt + 1 < maxAttempts) {
+                            retryDelayMs = computeStreamingRetryDelayMs(attempt + 1, null, null)
+                        } else {
+                            terminalError = e.message ?: "Unknown error"
+                        }
                     }
 
-                val request =
-                    Request
-                        .Builder()
-                        .url(completeTranslationUrl(baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" }))
-                        .apply {
-                            if (apiKey.isNotBlank()) {
-                                addHeader("Authorization", "Bearer ${apiKey.trim()}")
-                            }
-                        }.addHeader("Content-Type", "application/json")
-                        .addHeader("HTTP-Referer", "https://github.com/Rizklee/MetroVerse")
-                        .addHeader("X-Title", "MetroVerse")
-                        .post(jsonBody.toString().toRequestBody(JSON))
-                        .build()
-
-                client.newCall(request).execute().use { response ->
-                    Timber.d("Got streaming response: ${response.code}")
-
-                    if (!response.isSuccessful) {
-                        val errorMsg =
-                            try {
-                                JSONObject(response.body?.string() ?: "")
-                                    .optJSONObject("error")
-                                    ?.optString("message")
-                                    ?: "HTTP ${response.code}: ${response.message}"
-                            } catch (e: Exception) {
-                                "HTTP ${response.code}: ${response.message}"
-                            }
-                        emit(StreamChunk.Error("Translation failed: $errorMsg"))
+                    if (completed) return@flow
+                    val errorMessage = terminalError
+                    if (errorMessage != null) {
+                        emit(StreamChunk.Error(errorMessage))
                         return@flow
                     }
-
-                    val reader = BufferedReader(InputStreamReader(response.body?.byteStream()))
-                    var line: String?
-                    val contentBuilder = StringBuilder()
-                    var chunkCount = 0
-
-                    while (reader.readLine().also { line = it } != null) {
-                        line?.let { currentLine ->
-                            if (currentLine.startsWith("data: ")) {
-                                val data = currentLine.substring(6)
-                                if (data == "[DONE]") {
-                                    Timber.d("Streaming complete, received $chunkCount chunks")
-                                    // Processing complete, parse the full content
-                                    val fullContent = contentBuilder.toString()
-                                    Timber.d("Full content length: ${fullContent.length}")
-                                    val result = parseTranslationContent(fullContent, lineCount)
-                                    result
-                                        .onSuccess { translatedLines ->
-                                            Timber.d("Successfully parsed ${translatedLines.size} lines")
-                                            emit(StreamChunk.Complete(translatedLines))
-                                        }.onFailure { error ->
-                                            Timber.e(error, "Failed to parse translation")
-                                            emit(StreamChunk.Error(error.message ?: "Parsing failed"))
-                                        }
-                                    return@flow
-                                }
-
-                                try {
-                                    val jsonObject = json.parseToJsonElement(data).jsonObject
-                                    val choices = jsonObject["choices"]?.jsonArray
-                                    val delta =
-                                        choices
-                                            ?.get(0)
-                                            ?.jsonObject
-                                            ?.get("delta")
-                                            ?.jsonObject
-                                    val content = delta?.get("content")?.jsonPrimitive?.content
-
-                                    content?.let { chunk ->
-                                        contentBuilder.append(chunk)
-                                        chunkCount++
-                                        emit(StreamChunk.Content(chunk))
-                                    }
-                                } catch (e: Exception) {
-                                    // Ignore malformed JSON chunks
-                                    Timber.v("Ignored malformed chunk: ${e.message}")
-                                }
-                            }
+                    val waitMs = retryDelayMs
+                    if (waitMs != null) {
+                        if (strippedReasoningEffort && waitMs == 0L) {
+                            continue
                         }
+                        delay(waitMs)
+                        attempt++
+                        continue
                     }
-
-                    // If we got here without seeing [DONE], try to parse what we have
-                    if (contentBuilder.isNotEmpty()) {
-                        Timber.w("Stream ended without [DONE] marker, attempting to parse content")
-                        val fullContent = contentBuilder.toString()
-                        val result = parseTranslationContent(fullContent, lineCount)
-                        result
-                            .onSuccess { translatedLines ->
-                                emit(StreamChunk.Complete(translatedLines))
-                            }.onFailure { error ->
-                                emit(StreamChunk.Error(error.message ?: "Parsing failed"))
-                            }
-                    }
+                    return@flow
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Streaming error")
                 emit(StreamChunk.Error(e.message ?: "Unknown error"))

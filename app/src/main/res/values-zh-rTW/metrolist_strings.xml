@@ -941,6 +941,9 @@
     <string name="podcast_asr_language_tl">他加祿語</string>
     <string name="podcast_asr_language_vi">越南語</string>
     <string name="podcast_feed_unavailable">Apple Podcasts 未提供此節目的 RSS 位址，暫時無法開啟。</string>
+    <string name="podcast_feed_access_restricted">此播客訂閱源限制了直接存取，且目前無可用的備選單集清單。</string>
+    <string name="podcast_feed_parse_error">無法解析此播客訂閱源，請檢查訂閱位址是否有效。</string>
+    <string name="player_show_album_art">顯示專輯封面</string>
     <string name="podcast_asr_tiny_description">記憶體與運算佔用較低，足以準確應對絕大多數播客節目。</string>
     <string name="podcast_asr_small_description">準確度優先，記憶體和運算需求較高。</string>
     <string name="podcast_asr_model_next_task">所選模型將於下次辨識時使用，保留現有模型和字幕。</string>

@@ -22,7 +22,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class, sdk = [28], manifest = Config.NONE)
 class TranslationHttpTest {
     private lateinit var server: MockWebServer
     private lateinit var client: OkHttpClient
@@ -128,6 +133,39 @@ class TranslationHttpTest {
         assertTrue(call.isCanceled())
         withTimeout(5_000) { callFailedSignal.await() }
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `extractStreamingErrorMessage supports object and Gemini array payloads without leaking raw text`() {
+        assertEquals(
+            "Quota exceeded",
+            extractStreamingErrorMessage("""{"error":{"message":"Quota exceeded"}}""", 429, "Too Many Requests"),
+        )
+        assertEquals(
+            "Model overloaded",
+            extractStreamingErrorMessage("""[{"error":{"code":503,"message":"Model overloaded"}}]""", 503, "Unavailable"),
+        )
+        assertEquals(
+            "HTTP 429: Too Many Requests",
+            extractStreamingErrorMessage("plain non-json secret body", 429, "Too Many Requests"),
+        )
+    }
+
+    @Test
+    fun `retry policy keeps OpenRouter 429 non-retryable and bounds streaming backoff`() {
+        assertFalse(isRetryableOpenRouterStatus(429))
+        assertTrue(isRetryableOpenRouterStatus(408))
+        assertTrue(isRetryableOpenRouterStatus(503))
+
+        assertTrue(isRetryableStreamingStatus(429))
+        assertTrue(isRetryableStreamingStatus(408))
+        assertTrue(isRetryableStreamingStatus(503))
+        assertFalse(isRetryableStreamingStatus(401))
+
+        assertEquals(3_000L, computeStreamingRetryDelayMs(attempt = 1, statusCode = 429, retryAfterMs = 3_000L))
+        assertEquals(8_000L, computeStreamingRetryDelayMs(attempt = 1, statusCode = 429, retryAfterMs = 60_000L))
+        assertEquals(2_000L, computeStreamingRetryDelayMs(attempt = 1, statusCode = 429, retryAfterMs = null))
+        assertEquals(2_000L, computeStreamingRetryDelayMs(attempt = 2, statusCode = 503, retryAfterMs = null))
     }
 
     private fun newCall(): Call = client.newCall(Request.Builder().url(server.url("/translate")).build())

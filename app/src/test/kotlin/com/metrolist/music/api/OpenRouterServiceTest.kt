@@ -135,6 +135,22 @@ class OpenRouterServiceTest {
         assertTrue(body.getJSONArray("messages").getJSONObject(1).getString("content").contains("DO NOT translate meaning"))
     }
 
+    @Test
+    fun `non-Gemini HTTP 400 stops immediately without retrying`() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(400).body("""[{"error":{"message":"Bad request"}}]""").build())
+        val result = OpenRouterService.translate(
+            text = "first\nsecond",
+            targetLanguage = "Spanish",
+            apiKey = "",
+            baseUrl = server.url("/v1beta/openai/chat/completions").toString(),
+            model = "gemini-flash-latest",
+            mode = "Translated",
+            maxRetries = 2,
+        )
+        assertTrue(result.isFailure)
+        assertEquals(1, server.requestCount)
+    }
+
     private suspend fun translate(
         strictLineCount: Boolean = false,
         maxRetries: Int = 1,

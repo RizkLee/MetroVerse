@@ -1002,6 +1002,9 @@
     <string name="podcast_asr_language_tl">Tagalog</string>
     <string name="podcast_asr_language_vi">Vietnamita</string>
     <string name="podcast_feed_unavailable">Apple Podcasts non fornisce un indirizzo RSS per questo programma.</string>
+    <string name="podcast_feed_access_restricted">Questo feed podcast limita l’accesso diretto e non è disponibile un elenco alternativo di episodi.</string>
+    <string name="podcast_feed_parse_error">Impossibile leggere questo feed podcast. Controlla che l’indirizzo del feed sia valido.</string>
+    <string name="player_show_album_art">Mostra copertina</string>
     <string name="podcast_asr_tiny_description">Basso utilizzo di memoria e calcolo; gestisce con precisione la maggior parte dei podcast.</string>
     <string name="podcast_asr_small_description">Priorità alla precisione; richiede più memoria e calcolo.</string>
     <string name="podcast_asr_model_next_task">La scelta si applica al prossimo riconoscimento. I modelli e i sottotitoli esistenti vengono conservati.</string>

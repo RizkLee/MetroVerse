@@ -1001,6 +1001,9 @@
     <string name="podcast_asr_language_tl">Tagalo</string>
     <string name="podcast_asr_language_vi">Vietnamita</string>
     <string name="podcast_feed_unavailable">O Apple Podcasts não fornece um endereço RSS para este programa.</string>
+    <string name="podcast_feed_access_restricted">Este feed de podcast restringe o acesso direto e não há lista alternativa de episódios disponível.</string>
+    <string name="podcast_feed_parse_error">Não foi possível ler este feed de podcast. Verifique se o endereço do feed é válido.</string>
+    <string name="player_show_album_art">Mostrar capa do álbum</string>
     <string name="podcast_asr_tiny_description">Menor uso de memória e processamento; atende com precisão à maioria dos podcasts.</string>
     <string name="podcast_asr_small_description">Prioriza a precisão; exige mais memória e processamento.</string>
     <string name="podcast_asr_model_next_task">A escolha será aplicada no próximo reconhecimento. Os modelos e as legendas existentes serão mantidos.</string>

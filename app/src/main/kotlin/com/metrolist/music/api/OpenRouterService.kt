@@ -159,33 +159,53 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                             )
                         }
 
-                    val jsonBody =
-                        JSONObject().apply {
-                            if (model.isNotBlank()) {
-                                put("model", model)
-                            }
-                            put("messages", messages)
-                            put("temperature", 0.3) // Lower temperature for more consistent output
-                            put("max_tokens", maxOf(lineCount * 100, text.length * 2).coerceAtMost(16_000))
-                        configureTranslationModel(completeTranslationUrl(baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" }), model)
-                        }
-
-                    val request =
-                        Request
-                            .Builder()
-                            .url(completeTranslationUrl(baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" }))
-                            .apply {
-                                if (apiKey.isNotBlank()) {
-                                    addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                    val endpoint = completeTranslationUrl(baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" })
+                    var strippedReasoningEffort = false
+                    var responseBody: String? = null
+                    while (responseBody == null) {
+                        val jsonBody =
+                            JSONObject().apply {
+                                if (model.isNotBlank()) {
+                                    put("model", model)
                                 }
-                            }.addHeader("Content-Type", "application/json")
-                            .addHeader("HTTP-Referer", "https://github.com/Rizklee/MetroVerse")
-                            .addHeader("X-Title", "MetroVerse")
-                            .post(jsonBody.toString().toRequestBody(JSON))
-                            .build()
+                                put("messages", messages)
+                                put("temperature", 0.3) // Lower temperature for more consistent output
+                                put("max_tokens", maxOf(lineCount * 100, text.length * 2).coerceAtMost(16_000))
+                                configureTranslationModel(endpoint, model)
+                                if (strippedReasoningEffort) {
+                                    remove("reasoning_effort")
+                                }
+                            }
+                        val injectedGeminiReasoning =
+                            !strippedReasoningEffort &&
+                                endpoint.contains("generativelanguage.googleapis.com", ignoreCase = true) &&
+                                jsonBody.has("reasoning_effort")
 
-                    val responseBody = client.newCall(request).awaitTranslationBody()
-                        ?: throw TranslationRequestException(null, null, "Translation response is empty")
+                        val request =
+                            Request
+                                .Builder()
+                                .url(endpoint)
+                                .apply {
+                                    if (apiKey.isNotBlank()) {
+                                        addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                                    }
+                                }.addHeader("Content-Type", "application/json")
+                                .addHeader("HTTP-Referer", "https://github.com/Rizklee/MetroVerse")
+                                .addHeader("X-Title", "MetroVerse")
+                                .post(jsonBody.toString().toRequestBody(JSON))
+                                .build()
+
+                        try {
+                            responseBody = client.newCall(request).awaitTranslationBody()
+                                ?: throw TranslationRequestException(null, null, "Translation response is empty")
+                        } catch (e: TranslationRequestException) {
+                            if (injectedGeminiReasoning && e.httpStatusCode == 400) {
+                                strippedReasoningEffort = true
+                                continue
+                            }
+                            throw e
+                        }
+                    }
 
                     val jsonResponse = JSONObject(responseBody)
                     val choices = jsonResponse.optJSONArray("choices")
@@ -242,7 +262,7 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                     throw e
                 } catch (e: Exception) {
                     val failure = e.asTranslationRequestException()
-                    if (failure.httpStatusCode != null && failure.httpStatusCode !in 500..599) {
+                    if (failure.httpStatusCode != null && !isRetryableOpenRouterStatus(failure.httpStatusCode)) {
                         return@withContext Result.failure(failure)
                     }
                     lastFailure = failure

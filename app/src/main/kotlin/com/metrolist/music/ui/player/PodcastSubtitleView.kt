@@ -796,6 +796,7 @@ private fun AsrEntry(
         else -> {
             val manager = com.metrolist.music.LocalPodcastSubtitleManager.current
             val selection = manager?.asrLanguage?.collectAsStateWithLifecycle()?.value
+            val readyLanguages = manager?.readyLanguages?.collectAsStateWithLifecycle()?.value.orEmpty()
             var showLanguageDialog by remember { mutableStateOf(false) }
             com.metrolist.music.ui.component.PodcastAsrActionButton(
                 selection = selection,
@@ -807,7 +808,12 @@ private fun AsrEntry(
                 onSelectLanguage = { showLanguageDialog = true },
             )
             if (showLanguageDialog && selection != null) {
-                com.metrolist.music.ui.component.AsrLanguageDialog(selection, { showLanguageDialog = false }, manager::selectAsrLanguage)
+                com.metrolist.music.ui.component.AsrLanguageDialog(
+                    selection = selection,
+                    onDismiss = { showLanguageDialog = false },
+                    onSave = manager::selectAsrLanguage,
+                    readyLanguages = readyLanguages,
+                )
             }
         }
     }

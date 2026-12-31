@@ -65,6 +65,7 @@ import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.TextFieldDialog
 import com.metrolist.music.ui.component.asrLanguageName
+import com.metrolist.music.ui.component.flagEmoji
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.ui.utils.rememberEffectiveAppLanguageCode
 import com.metrolist.music.utils.rememberPreference
@@ -241,17 +242,6 @@ internal fun PodcastAsrModelManagementSection() {
         },
     )
     if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
-}
-
-internal fun AsrLanguage.flagEmoji(): String = when (this) {
-    AsrLanguage.ENGLISH -> "🇺🇸"
-    AsrLanguage.GERMAN -> "🇩🇪"
-    AsrLanguage.SPANISH -> "🇪🇸"
-    AsrLanguage.JAPANESE -> "🇯🇵"
-    AsrLanguage.MANDARIN -> "🇨🇳"
-    AsrLanguage.ARABIC -> "🇸🇦"
-    AsrLanguage.TAGALOG -> "🇵🇭"
-    AsrLanguage.VIETNAMESE -> "🇻🇳"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

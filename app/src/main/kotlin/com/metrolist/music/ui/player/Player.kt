@@ -107,6 +107,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
@@ -238,6 +239,10 @@ fun BottomSheetPlayer(
         mutableStateOf(false)
     }
 
+    var pendingCloseTextViewAfterFullscreen by remember {
+        mutableStateOf(false)
+    }
+
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
         defaultValue = PlayerBackgroundStyle.BLUR,
@@ -326,7 +331,11 @@ fun BottomSheetPlayer(
     val currentSong by playerConnection.currentSong.collectAsStateWithLifecycle(initialValue = null)
 
     LaunchedEffect(mediaMetadata?.id) {
-        if (mediaMetadata?.isEpisode == true) showInlineLyrics = false
+        if (mediaMetadata?.isEpisode == true) {
+            showInlineLyrics = false
+            isFullScreen = false
+            pendingCloseTextViewAfterFullscreen = false
+        }
     }
 
     // Podcast subtitles: transcript display, optional AI translation, optional on-device ASR.
@@ -458,6 +467,47 @@ fun BottomSheetPlayer(
             showInlineLyrics -> PlayerContentMode.LYRICS
             else -> PlayerContentMode.THUMBNAIL
         }
+
+    LaunchedEffect(showInlineLyrics, subtitleViewVisible) {
+        if (!showInlineLyrics && !subtitleViewVisible) {
+            pendingCloseTextViewAfterFullscreen = false
+            if (isFullScreen) isFullScreen = false
+        }
+    }
+    LaunchedEffect(
+        pendingCloseTextViewAfterFullscreen,
+        isFullScreen,
+        showInlineLyrics,
+        subtitleViewVisible,
+        state.isExpanded,
+        mediaMetadata?.id,
+    ) {
+        if (!pendingCloseTextViewAfterFullscreen) return@LaunchedEffect
+        if (isFullScreen || !state.isExpanded || (!showInlineLyrics && !subtitleViewVisible)) {
+            pendingCloseTextViewAfterFullscreen = false
+            return@LaunchedEffect
+        }
+        // Let fullscreen controls, bottom queue bar, and bottomPadding settle before morphing
+        // the shared album art back to the full Thumbnail slot so its target bounds stay stable.
+        delay(220L)
+        pendingCloseTextViewAfterFullscreen = false
+        if (subtitleViewVisible) onShowPodcastSubtitlesChange(false)
+        if (showInlineLyrics) showInlineLyrics = false
+    }
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    fun closeTextViewToCover() {
+        if (!showInlineLyrics && !subtitleViewVisible) return
+        if (pendingCloseTextViewAfterFullscreen) return
+        if (isFullScreen && !isLandscape) {
+            pendingCloseTextViewAfterFullscreen = true
+            isFullScreen = false
+        } else {
+            pendingCloseTextViewAfterFullscreen = false
+            isFullScreen = false
+            if (subtitleViewVisible) onShowPodcastSubtitlesChange(false)
+            if (showInlineLyrics) showInlineLyrics = false
+        }
+    }
 
     val subtitleAsrSupported = mediaMetadata?.let {
         PodcastAsrSupport.supportsOnDeviceTranscription(it.isEpisode, it.mediaUrl)
@@ -1104,7 +1154,8 @@ fun BottomSheetPlayer(
         },
     ) {
         // Register inside the sheet so this takes precedence over its predictive collapse handler.
-        BackHandler(enabled = state.isExpanded && subtitleViewVisible && isFullScreen) {
+        BackHandler(enabled = state.isExpanded && (showInlineLyrics || subtitleViewVisible) && isFullScreen) {
+            pendingCloseTextViewAfterFullscreen = false
             isFullScreen = false
         }
         val albumArtBoundsTransform =
@@ -1149,7 +1200,13 @@ fun BottomSheetPlayer(
                             modifier =
                                 smallThumbModifier
                                     .size(48.dp)
-                                    .clip(smallThumbShape),
+                                    .clip(smallThumbShape)
+                                    .clickable(
+                                        enabled = showInlineLyrics || subtitleViewVisible,
+                                        role = Role.Button,
+                                        onClickLabel = stringResource(R.string.player_show_album_art),
+                                        onClick = ::closeTextViewToCover,
+                                    ),
                         ) {
                             if (hidePlayerThumbnail) {
                                 Box(

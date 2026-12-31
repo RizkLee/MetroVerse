@@ -1009,6 +1009,9 @@
     <string name="podcast_asr_language_tl">Tagalog</string>
     <string name="podcast_asr_language_vi">Vietnamien</string>
     <string name="podcast_feed_unavailable">Apple Podcasts ne fournit pas d’adresse RSS pour cette émission.</string>
+    <string name="podcast_feed_access_restricted">Ce flux de podcast restreint l’accès direct et aucune liste d’épisodes de secours n’est disponible.</string>
+    <string name="podcast_feed_parse_error">Impossible de lire ce flux de podcast. Vérifiez que l’adresse du flux est valide.</string>
+    <string name="player_show_album_art">Afficher la pochette</string>
     <string name="podcast_asr_tiny_description">Peu gourmand en mémoire et en calcul ; suffit largement pour la plupart des podcasts.</string>
     <string name="podcast_asr_small_description">Priorité à la précision ; nécessite plus de mémoire et de calcul.</string>
     <string name="podcast_asr_model_next_task">Le choix sera appliqué à la prochaine reconnaissance. Les modèles et sous-titres existants sont conservés.</string>

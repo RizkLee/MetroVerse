@@ -45,3 +45,31 @@ internal data class ApplePodcastLookupResponse(
 internal data class ApplePodcastLookupResult(
     val feedUrl: String? = null,
 )
+
+@Serializable
+internal data class ApplePodcastEpisodeLookupResponse(
+    val resultCount: Int = 0,
+    val results: List<ApplePodcastEpisodeLookupResult> = emptyList(),
+)
+
+@Serializable
+internal data class ApplePodcastEpisodeLookupResult(
+    val wrapperType: String = "",
+    val collectionId: Long = 0,
+    val collectionName: String = "",
+    val artistName: String = "",
+    val artworkUrl600: String? = null,
+    val artworkUrl160: String? = null,
+    val artworkUrl100: String? = null,
+    val collectionViewUrl: String? = null,
+    val feedUrl: String? = null,
+    val trackName: String = "",
+    val episodeGuid: String? = null,
+    val episodeUrl: String? = null,
+    val trackTimeMillis: Long? = null,
+    val description: String? = null,
+    val shortDescription: String? = null,
+    val releaseDate: String? = null,
+    val trackViewUrl: String? = null,
+    val primaryGenreName: String? = null,
+)

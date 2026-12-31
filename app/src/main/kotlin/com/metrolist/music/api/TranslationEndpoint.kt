@@ -54,7 +54,23 @@ internal fun JSONObject.configureTranslationModel(url: String, model: String) {
         "api.siliconflow.cn", "api.siliconflow.com" -> {
             if (model == "Qwen/Qwen3-8B" || model == "Qwen/Qwen3-32B") put("enable_thinking", false)
         }
+        "generativelanguage.googleapis.com" -> {
+            // Gemini Flash / Flash-Lite models can spend default thinking tokens before JSON output,
+            // so small batches need headroom to avoid truncated arrays.
+            put("max_tokens", maxOf(optInt("max_tokens", 0), 4_096).coerceAtMost(16_000))
+            if (isGeminiThinkingModel(model)) {
+                put("reasoning_effort", "low")
+            }
+        }
     }
+}
+
+internal fun isGeminiThinkingModel(model: String): Boolean {
+    val normalized = model.trim().lowercase(java.util.Locale.ROOT)
+    return normalized.startsWith("gemini-2.5") ||
+        normalized.startsWith("gemini-3") ||
+        normalized == "gemini-flash-latest" ||
+        normalized == "gemini-flash-lite-latest"
 }
 
 data class TranslationProvider(val endpoint: String, val models: List<String>, val documentation: String)

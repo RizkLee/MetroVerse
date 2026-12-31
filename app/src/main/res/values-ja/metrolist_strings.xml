@@ -969,6 +969,9 @@
     <string name="podcast_asr_language_tl">タガログ語</string>
     <string name="podcast_asr_language_vi">ベトナム語</string>
     <string name="podcast_feed_unavailable">Apple Podcasts からこの番組の RSS アドレスを取得できません。</string>
+    <string name="podcast_feed_access_restricted">このポッドキャストフィードは直接アクセスを制限しており、代替のエピソード一覧も利用できません。</string>
+    <string name="podcast_feed_parse_error">このポッドキャストフィードを読み込めませんでした。フィードアドレスが正しいか確認してください。</string>
+    <string name="player_show_album_art">アルバムアートを表示</string>
     <string name="podcast_asr_tiny_description">メモリと処理負荷を抑えつつ、ほとんどのポッドキャストを正確に認識できます。</string>
     <string name="podcast_asr_small_description">認識精度を優先し、より多くのメモリと処理能力が必要です。</string>
     <string name="podcast_asr_model_next_task">選択は次回の認識から適用されます。既存のモデルと字幕は保持されます。</string>

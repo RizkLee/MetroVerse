@@ -45,6 +45,7 @@ import com.metrolist.music.ui.component.NewAction
 import com.metrolist.music.ui.component.NewActionGrid
 import com.metrolist.music.ui.component.TranslationApiKeyDialog
 import com.metrolist.music.ui.component.asrLanguageName
+import com.metrolist.music.ui.component.flagEmoji
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.utils.rememberSecurePreference
 
@@ -70,6 +71,7 @@ fun PodcastSubtitleMenu(
     var showApiKeyPrompt by remember { mutableStateOf(false) }
     val modelBusy = manager?.modelOperationBusy?.collectAsStateWithLifecycle()?.value == true
     val language = manager?.asrLanguage?.collectAsStateWithLifecycle()?.value
+    val readyLanguages = manager?.readyLanguages?.collectAsStateWithLifecycle()?.value.orEmpty()
     val subtitleState = manager?.state?.collectAsStateWithLifecycle()?.value
     var showLanguageDialog by remember { mutableStateOf(false) }
 
@@ -79,7 +81,12 @@ fun PodcastSubtitleMenu(
     }
 
     if (showLanguageDialog && language != null) {
-        AsrLanguageDialog(language, { showLanguageDialog = false }, manager::selectAsrLanguage)
+        AsrLanguageDialog(
+            selection = language,
+            onDismiss = { showLanguageDialog = false },
+            onSave = manager::selectAsrLanguage,
+            readyLanguages = readyLanguages,
+        )
     }
     if (showApiKeyPrompt) {
         TranslationApiKeyDialog(
@@ -163,7 +170,10 @@ fun PodcastSubtitleMenu(
                     if (onDeviceAsrSupported) Material3MenuItemData(
                         icon = { Icon(painterResource(R.drawable.language), null) },
                         title = { Text(stringResource(R.string.podcast_asr_language)) },
-                        description = { Text(asrLanguageName(language?.code)) },
+                        description = {
+                            val flagPrefix = language?.language?.flagEmoji()?.let { "$it " }.orEmpty()
+                            Text(flagPrefix + asrLanguageName(language?.code))
+                        },
                         onClick = if (!modelBusy && language?.code != null && subtitleState !is PodcastSubtitleState.Transcribing)
                             ({ showLanguageDialog = true }) else null,
                     ) else null,

@@ -1,0 +1,5 @@
+- Added Apple Podcasts fallback for restricted RSS podcasts.
+- Improved artist profile video playback when scrolling.
+- Tap the mini cover in lyrics or subtitles to return to album art.
+- Redesigned podcast recognition language picker with country flags.
+- Improved Gemini AI translation reliability and fullscreen lyrics back navigation.

@@ -56,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,11 +64,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -176,18 +179,51 @@ fun ArtistScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showLocal by rememberSaveable { mutableStateOf(false) }
     val density = LocalDensity.current
-    val isHeaderVideoVisible by remember {
-        derivedStateOf { lazyListState.firstVisibleItemIndex == 0 }
-    }
     var failedArtistVideoUrl by remember(viewModel.artistId) { mutableStateOf<String?>(null) }
     var isArtistVideoReady by remember(viewModel.artistId) { mutableStateOf(false) }
+    var heroHeightPx by remember { mutableIntStateOf(0) }
 
     // Calculate the offset value outside of the offset lambda
     val systemBarsTopPadding = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
+    val contentTopPaddingPx = with(density) {
+        LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateTopPadding().roundToPx()
+    }
     val headerOffset =
         with(density) {
             -(systemBarsTopPadding + AppBarHeight).roundToPx()
         }
+    val heroTopOffsetPx = contentTopPaddingPx + headerOffset
+    val showHeaderContent = artistPage != null || showLocal
+    val fallbackThumbnail = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl
+    val appleMusicImage =
+        appleMusicArtwork.imageUrl?.takeIf { enableAppleMusicArtistImages && !showLocal }
+    val displayThumbnailModel = appleMusicImage ?: fallbackThumbnail?.resize(1200, 1200)
+    val activeArtistVideoUrl =
+        appleMusicArtwork.videoUrl?.takeIf {
+            enableAppleMusicArtistVideos &&
+                isAnimatedArtworkAllowedOnNetwork(disableAnimatedOnMobile, isCellular) &&
+                !showLocal &&
+                it != failedArtistVideoUrl
+        }
+    LaunchedEffect(activeArtistVideoUrl) {
+        isArtistVideoReady = false
+    }
+    val hasHeroVisual = displayThumbnailModel != null || activeArtistVideoUrl != null
+    val fallbackHeroHeightPx = LocalResources.current.displayMetrics.widthPixels
+    val effectiveHeroHeightPx = if (heroHeightPx > 0) heroHeightPx else fallbackHeroHeightPx
+    val isHeaderVideoVisible by remember(showHeaderContent, effectiveHeroHeightPx, heroTopOffsetPx) {
+        derivedStateOf {
+            showHeaderContent &&
+                lazyListState.firstVisibleItemIndex == 0 &&
+                lazyListState.firstVisibleItemScrollOffset < (effectiveHeroHeightPx + heroTopOffsetPx).coerceAtLeast(1)
+        }
+    }
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val videoScrimAlpha by animateFloatAsState(
+        targetValue = if (activeArtistVideoUrl != null && isArtistVideoReady) 1f else 0f,
+        animationSpec = tween(durationMillis = 250),
+        label = "artistHeroVideoScrim",
+    )
 
     val transparentAppBar by remember {
         derivedStateOf {
@@ -207,8 +243,78 @@ fun ArtistScreen(
     }
 
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .clipToBounds(),
     ) {
+        // Keep the hero visual (and its AnimatedCoverVideo TextureView/ExoPlayer) outside LazyColumn
+        // so scrolling past item 0 never recycles or recreates the video player.
+        if (showHeaderContent && hasHeroVisual) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .onSizeChanged { heroHeightPx = it.height }
+                        .graphicsLayer {
+                            val scrollOffsetPx =
+                                if (lazyListState.firstVisibleItemIndex == 0) {
+                                    lazyListState.firstVisibleItemScrollOffset.toFloat()
+                                } else {
+                                    (effectiveHeroHeightPx + heroTopOffsetPx).coerceAtLeast(1).toFloat()
+                                }
+                            translationY = heroTopOffsetPx - scrollOffsetPx
+                        },
+            ) {
+                if (displayThumbnailModel != null) {
+                    AsyncImage(
+                        model = displayThumbnailModel,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.TopCenter)
+                                .fadingEdge(
+                                    bottom = 200.dp,
+                                ),
+                    )
+                }
+                if (activeArtistVideoUrl != null) {
+                    AnimatedCoverVideo(
+                        url = activeArtistVideoUrl,
+                        priority = ArtworkVideoPriority.ARTIST,
+                        active = true,
+                        playing = isHeaderVideoVisible,
+                        contentScaleCrop = true,
+                        onReadyChanged = { isArtistVideoReady = it },
+                        onError = {
+                            isArtistVideoReady = false
+                            failedArtistVideoUrl = activeArtistVideoUrl
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    // Moderately shorter scrim keeps hero focus on artist video while blending into controls.
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(136.dp)
+                                .align(Alignment.BottomCenter)
+                                .graphicsLayer { alpha = videoScrimAlpha }
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to Color.Transparent,
+                                        0.55f to backgroundColor.copy(alpha = 0.45f),
+                                        1f to backgroundColor,
+                                    ),
+                                ),
+                    )
+                }
+            }
+        }
+
         LazyColumn(
             state = lazyListState,
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
@@ -307,92 +413,17 @@ fun ArtistScreen(
                 }
             } else {
                 item(key = "header") {
-                    val fallbackThumbnail = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl
-                    val appleMusicImage =
-                        appleMusicArtwork.imageUrl?.takeIf { enableAppleMusicArtistImages && !showLocal }
-                    val displayThumbnailModel = appleMusicImage ?: fallbackThumbnail?.resize(1200, 1200)
-                    val activeArtistVideoUrl =
-                        appleMusicArtwork.videoUrl?.takeIf {
-                            enableAppleMusicArtistVideos &&
-                                isAnimatedArtworkAllowedOnNetwork(disableAnimatedOnMobile, isCellular) &&
-                                !showLocal &&
-                                it != failedArtistVideoUrl
-                        }
-                    LaunchedEffect(activeArtistVideoUrl) {
-                        isArtistVideoReady = false
-                    }
                     val artistName = artistPage?.artist?.title ?: libraryArtist?.artist?.name
-                    val hasHeroVisual = displayThumbnailModel != null || activeArtistVideoUrl != null
-                    val backgroundColor = MaterialTheme.colorScheme.background
-                    val videoScrimAlpha by animateFloatAsState(
-                        targetValue =
-                            if (activeArtistVideoUrl != null && isArtistVideoReady && isHeaderVideoVisible) {
-                                1f
-                            } else {
-                                0f
-                            },
-                        animationSpec = tween(durationMillis = 250),
-                        label = "artistHeroVideoScrim",
-                    )
 
                     Box {
-                        // Artist Image with offset
+                        // Reserve the same layout height as the hoisted hero visual layer.
                         if (hasHeroVisual) {
-                            Box(
+                            Spacer(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .aspectRatio(1f)
-                                        .offset {
-                                            IntOffset(x = 0, y = headerOffset)
-                                        },
-                            ) {
-                                if (displayThumbnailModel != null) {
-                                    AsyncImage(
-                                        model = displayThumbnailModel,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .align(Alignment.TopCenter)
-                                                .fadingEdge(
-                                                    bottom = 200.dp,
-                                                ),
-                                    )
-                                }
-                                if (activeArtistVideoUrl != null) {
-                                    AnimatedCoverVideo(
-                                        url = activeArtistVideoUrl,
-                                        priority = ArtworkVideoPriority.ARTIST,
-                                        active = isHeaderVideoVisible,
-                                        playing = isHeaderVideoVisible,
-                                        contentScaleCrop = true,
-                                        onReadyChanged = { isArtistVideoReady = it },
-                                        onError = {
-                                            isArtistVideoReady = false
-                                            failedArtistVideoUrl = activeArtistVideoUrl
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                    // Moderately shorter scrim keeps hero focus on artist video while blending into controls.
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .height(136.dp)
-                                                .align(Alignment.BottomCenter)
-                                                .graphicsLayer { alpha = videoScrimAlpha }
-                                                .background(
-                                                    Brush.verticalGradient(
-                                                        0f to Color.Transparent,
-                                                        0.55f to backgroundColor.copy(alpha = 0.45f),
-                                                        1f to backgroundColor,
-                                                    ),
-                                                ),
-                                    )
-                                }
-                            }
+                                        .aspectRatio(1f),
+                            )
                         }
 
                         // Artist Name and Controls Section - positioned at bottom of image
