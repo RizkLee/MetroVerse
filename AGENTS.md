@@ -24,7 +24,7 @@ MetroVerse is an independently maintained Android music and podcast app based on
 ## AI-only guidelines
 
 1. Do not change README or other Markdown documentation unless a human explicitly requests it. An explicitly authorized MetroVerse release must follow the documentation and metadata checklist below, including README and changelog updates.
-2. Unless explicitly requested, you are not allowed to commit, push, or merge any changes to any branch. If you are explicitly requested and authorized to commit/push/merge, you have the right to do so; the responsibility then lies with the author who requested it.
+2. Commit coherent, validated changes locally as each feature or fix is completed and tested, without waiting for approval. Never push to a remote repository, merge into remote branches, publish tags, or publish releases without explicit human authorization.
    - You should absolutely NOT use any commands that would modify the git history, do force pushes (except for rebases on your own branch), or delete branches without explicit instructions from a human.
 3. Always follow the guidelines and instructions provided by human contributors.
 4. Ensure the absolutely highest code quality in all contributions, including proper formatting, clear variable naming, and comprehensive comments where necessary.
@@ -34,7 +34,7 @@ MetroVerse is an independently maintained Android music and podcast app based on
 8. If you do not test your changes using the instructions in the next section, you will be faced with reprimands from human contributors and may be asked to redo your work. Always ensure that you test your changes thoroughly before asking for a final review.
 9. Do not bump the app version unless a human explicitly authorizes a release and specifies or approves the target version. Version changes must be completed as part of the release checklist below.
 10. Treat every feature addition or modification conservatively: many App behaviors are tightly coupled. Before editing, assess affected callers, shared state, persistence, playback, queue, downloads, background work, synchronization, and both variants as applicable. Explicitly weigh implementation difficulty against the potential for disruption, data loss, and regressions; choose whether to make a bounded change, narrow its scope, or abandon it based on that assessment. Prefer the smallest localized change and avoid broad changes or refactoring core mechanisms. If assessment shows that a request is difficult to implement safely, requires invasive core changes, or has regression risks that cannot be adequately bounded and verified, do not implement it. Explain the difficulty, affected behavior, and any lower-risk alternative to the human contributor, and wait for an explicit decision before proceeding. A feature request is not permission to force a risky implementation.
-11. For feature work, commit coherent progress checkpoints locally as implementation and validation advance. Do not push those commits to GitHub until the requested changes are complete, tested, and manually verified without known issues, unless a human explicitly directs otherwise.
+11. For feature and fix work, commit coherent, tested checkpoints locally as implementation and validation advance. Do not push those commits to GitHub or any remote repository until a human explicitly approves syncing to the remote.
 12. After code modifications, unit tests, and Debug APK builds complete, add and run a mandatory AVD emulator verification step before delivering any APK to the developer, preferring subagents (including parallel subagents where appropriate, with clear instructions) for AVD UI and log verification. With subagent AVD verification, only the first round requires a full-app check covering all basic/core App features and every modified/related feature (unless a subsequent large-scale whole-app refactor takes place); subsequent fix-and-rebuild rounds only require targeted AVD verification scoped to the newly modified and directly affected flows. Only after AVD testing passes with zero unresolved issues may the Debug APK be delivered through the current phone-accessible handoff channel (OneDrive) for physical-device testing.
 
 ## Building and testing your changes
@@ -101,7 +101,7 @@ Only perform this section after a human authorizes a release. Keep all version r
 5. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 6. Update every version number and FOSS/GMS download URL in `README.md`.
 7. Update `.github/workflows/release.yml`: input examples, concise user-visible changes, download links, and any urgent notices.
-8. Keep the App changelog, `changelog.md`, Fastlane notes, README release summaries, GitHub Release notes, and workflow release text short, factual, and limited to changes users can notice. Use plain language; do not use decorative, promotional, or exaggerated wording. Include internal details only when they affect installation, compatibility, privacy, or data safety.
+8. Keep the App changelog, `changelog.md`, Fastlane notes, README release summaries, GitHub Release notes, and workflow release text short, scannable, and written from a concise product perspective—state only what users gained or what improved in one brief line per item. Do not include verbose reproduction steps, developer/user colloquial problem descriptions (e.g., avoid 'fixed flashing static image and half-second lag when scrolling quickly back to top'; write 'Improved artist profile video playback when scrolling'), or internal implementation details unless they affect installation, compatibility, privacy, or data safety. Use plain language; avoid decorative, promotional, or exaggerated wording.
 9. For an urgent updater notice that must be readable by older Apps, put a plain-text warning at the very beginning of the GitHub Release body before Markdown. A new renderer cannot change the UI code already installed on older versions.
 10. Run `git diff --check`, validate workflow YAML, search for stale version strings, and inspect the complete staged file list.
 
@@ -109,7 +109,7 @@ Only perform this section after a human authorizes a release. Keep all version r
 
 1. Stage files by explicit path. Confirm that unrelated assets, private files, build output, signing files, and local configuration are not staged.
 2. Use a conventional commit message such as `fix(podcast): preserve RSS subscriptions` or `chore(release): prepare MetroVerse 0.x.y`.
-3. Do not commit, push, tag, or publish without explicit human authorization.
+3. Commit validated changes locally as coherent checkpoints, but do not push to a remote repository, push tags, or publish a Release without explicit human authorization.
 4. Push `main`, wait for Push CI to finish, and confirm the CI `headSha` matches the intended release commit.
 5. Create an annotated version tag only after Push CI succeeds. Verify `HEAD`, `origin/main`, and the dereferenced tag all point to the same commit.
 6. Never move or force-push an already published tag unless a human explicitly authorizes rewriting that tag and its Release.
